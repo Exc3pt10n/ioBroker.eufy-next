@@ -177,6 +177,7 @@ Developer information: [DEVELOPMENT.md](DEVELOPMENT.md).
   `contact.*`, `leak.*`, `smoke.*`, `keypad.*` to `link.*`; locks keep `lock.battery` and no longer get `battery.level`;
   the `co` and `smartDrop` capabilities are gone. Obsolete objects are removed on start (objects with custom settings
   are kept, with a warning) — adjust scripts and visualisations that use them
+- (Exc3pt10n) Security: dependencies `cross-spawn` 7.1.2 and `node-forge` 1.4.4 (npm audit)
 
 ### 0.6.0 (2026-11-27)
 
