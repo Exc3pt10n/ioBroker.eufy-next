@@ -41,5 +41,5 @@ anbietet (z. B. `camera.nightVision`, `battery.level`, `arming.mode`, `light.bri
   nur im Heimnetz nutzen und nicht ins Internet weiterleiten.
 - **Station:** `station.reboot` startet eine HomeBase oder eine Kamera ohne HomeBase neu; `station.p2pConnected` zeigt
   eine offene P2P-Sitzung (`false` ist der normale Ruhezustand).
-- **PTZ-Presets** (`ptz.presetGoto` …), **Schnellantworten** der Türklingel (`doorbell.quickResponse`) sowie
+- **PTZ-Presets** (`ptz.presetGoto` …), 360°-Schwenk (`ptz.rotate360`) und Bewegungsverfolgung (`ptz.motionTracking`), **Schnellantworten** der Türklingel (`doorbell.quickResponse`) sowie
   `sendTo` mit `listActions` / `callAction` für Skripte.

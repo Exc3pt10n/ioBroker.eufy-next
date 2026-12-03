@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "eufy-next",
-        "version": "0.6.0",
+        "version": "0.7.0",
         "news": {
+            "0.7.0": {
+                "en": "Uses eufy-sdk 0.6: new link.lastSeen/rssi, PTZ motion tracking and 360° pan, lights switched via light.spotlightEnabled. Breaking: sensor lastSeen/rssi move to link.*, locks no longer get battery.level, co and smartDrop are gone; obsolete objects are removed.",
+                "de": "Nutzt eufy-sdk 0.6: neu link.lastSeen/rssi, PTZ-Bewegungsverfolgung und 360°-Schwenk, Licht wird über light.spotlightEnabled geschaltet. Breaking: lastSeen/rssi der Sensoren wandern nach link.*, Schlösser haben kein battery.level mehr, co und smartDrop entfallen; veraltete Objekte werden entfernt.",
+                "ru": "Используется eufy-sdk 0.6: новые link.lastSeen/rssi, слежение за движением и панорама 360° для PTZ, свет включается через light.spotlightEnabled. Несовместимо: lastSeen/rssi датчиков перенесены в link.*, у замков больше нет battery.level, co и smartDrop удалены; устаревшие объекты удаляются.",
+                "pt": "Usa eufy-sdk 0.6: novos link.lastSeen/rssi, rastreamento de movimento e rotação de 360° em PTZ, luzes ligadas via light.spotlightEnabled. Incompatível: lastSeen/rssi dos sensores passam para link.*, fechaduras deixam de ter battery.level, co e smartDrop foram removidos; objetos obsoletos são excluídos.",
+                "nl": "Gebruikt eufy-sdk 0.6: nieuw link.lastSeen/rssi, PTZ-bewegingsvolging en 360°-draai, lampen via light.spotlightEnabled. Breaking: lastSeen/rssi van sensoren verhuizen naar link.*, sloten krijgen geen battery.level meer, co en smartDrop vervallen; verouderde objecten worden verwijderd.",
+                "fr": "Utilise eufy-sdk 0.6 : nouveaux link.lastSeen/rssi, suivi de mouvement et rotation 360° PTZ, lumières commandées via light.spotlightEnabled. Rupture : lastSeen/rssi des capteurs passent sous link.*, les serrures n'ont plus battery.level, co et smartDrop disparaissent ; les objets obsolètes sont supprimés.",
+                "it": "Usa eufy-sdk 0.6: nuovi link.lastSeen/rssi, tracciamento del movimento e rotazione a 360° PTZ, luci comandate tramite light.spotlightEnabled. Incompatibile: lastSeen/rssi dei sensori passano a link.*, le serrature non hanno più battery.level, co e smartDrop rimossi; gli oggetti obsoleti vengono eliminati.",
+                "es": "Usa eufy-sdk 0.6: nuevos link.lastSeen/rssi, seguimiento de movimiento y giro de 360° en PTZ, luces mediante light.spotlightEnabled. Incompatible: lastSeen/rssi de los sensores pasan a link.*, las cerraduras ya no tienen battery.level, co y smartDrop se eliminan; los objetos obsoletos se borran.",
+                "pl": "Używa eufy-sdk 0.6: nowe link.lastSeen/rssi, śledzenie ruchu i obrót 360° PTZ, światła przez light.spotlightEnabled. Zmiana niezgodna: lastSeen/rssi czujników przeniesione do link.*, zamki nie mają już battery.level, co i smartDrop usunięte; przestarzałe obiekty są usuwane.",
+                "uk": "Використовує eufy-sdk 0.6: нові link.lastSeen/rssi, стеження за рухом і поворот на 360° для PTZ, світло вмикається через light.spotlightEnabled. Несумісно: lastSeen/rssi датчиків перенесено до link.*, замки більше не мають battery.level, co і smartDrop видалено; застарілі об’єкти видаляються.",
+                "zh-cn": "使用 eufy-sdk 0.6：新增 link.lastSeen/rssi、PTZ 运动跟踪和 360° 旋转，灯光通过 light.spotlightEnabled 控制。不兼容变更：传感器的 lastSeen/rssi 移至 link.*，门锁不再有 battery.level，co 和 smartDrop 已移除；过时对象将被删除。"
+            },
             "0.6.0": {
                 "en": "Livestream: pauses in the camera sound are filled with silence (fixes the black picture of battery cameras); option for video only; log names who started/stopped a stream",
                 "de": "Livestream: Pausen im Kameraton werden mit Stille gefüllt (behebt das schwarze Bild bei Akku-Kameras); Option für nur Bild; Log nennt, wer einen Stream gestartet/beendet hat",
@@ -80,19 +93,6 @@
                 "pl": "Transmisja na żywo z kamery przez dołączony go2rtc (adres URL odtwarzacza, RTSP, maksymalny czas); dołączony ffmpeg jako rezerwa",
                 "uk": "Пряма трансляція з камери через вбудований go2rtc (URL плеєра, RTSP, максимальна тривалість); вбудований ffmpeg як резервний варіант",
                 "zh-cn": "通过内置 go2rtc 提供摄像头直播（播放器 URL、RTSP、最长时长）；内置 ffmpeg 作为备用"
-            },
-            "0.1.0": {
-                "en": "Initial release based on @mega-yfue/eufy-sdk",
-                "de": "Erste Version auf Basis von @mega-yfue/eufy-sdk",
-                "ru": "Первый выпуск на основе @mega-yfue/eufy-sdk",
-                "pt": "Versão inicial baseada em @mega-yfue/eufy-sdk",
-                "nl": "Eerste versie gebaseerd op @mega-yfue/eufy-sdk",
-                "fr": "Première version basée sur @mega-yfue/eufy-sdk",
-                "it": "Prima versione basata su @mega-yfue/eufy-sdk",
-                "es": "Versión inicial basada en @mega-yfue/eufy-sdk",
-                "pl": "Pierwsze wydanie oparte na @mega-yfue/eufy-sdk",
-                "uk": "Перший випуск на основі @mega-yfue/eufy-sdk",
-                "zh-cn": "基于 @mega-yfue/eufy-sdk 的首个版本"
             }
         },
         "titleLang": {

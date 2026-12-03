@@ -9,8 +9,8 @@ The adapter is TypeScript, compiled to CommonJS (`build/`), and loads the SDK wi
   instance data directory, SDK events → states, state writes → SDK.
 - `src/lib/mapping.ts`: pure mapping of the SDK manifest (`dev.describe()`) to ioBroker objects. **No per-model
   code** — new devices/capabilities must appear through the manifest alone.
-- One property can back reads in several capabilities (`battery` → `battery.level`, `lock.battery`);
-  `propertyChanged` must update all of them.
+- One property can back reads in several capabilities; `propertyChanged` must update all of them. (SDK 0.6 resolves
+  the former `battery` case itself: a device with `lock` has `lock.battery` and no `battery.level`.)
 - SDK 0.5.x describes a write as `stateful` (with `reflects`) only when the device reports the value; otherwise as
   `momentary` without `reflects` (blind write, e.g. `camera.setImageFlipped` on a T8142). The adapter creates a
   command state for it — this is intended, do not "fix" it.

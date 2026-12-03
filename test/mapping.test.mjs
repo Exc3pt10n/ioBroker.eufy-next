@@ -120,11 +120,13 @@ test('every generated state satisfies the role / attribute rules', () => {
     }
 });
 
-test("light: isOn is a switch driven by light.set, brightness a dimmer", () => {
+test("light: spotlightEnabled is a switch driven by light.setEnabled, brightness a dimmer", () => {
     const light = details.find((d) => d.accessor === "light");
     assert.ok(light);
-    const set = light.actions.find((a) => a.name === "set");
-    assert.deepEqual(m.planAction(light, set), { kind: "bindRead", action: set, readAccessor: "isOn" });
+    const set = light.actions.find((a) => a.name === "setEnabled");
+    assert.deepEqual(m.planAction(light, set), { kind: "bindRead", action: set, readAccessor: "spotlightEnabled" });
+    const enabled = m.readCommon({ ...light.reads.find((r) => r.accessor === "spotlightEnabled"), writable: true }).common;
+    assert.equal(enabled.role, "switch");
     const brightness = light.reads.find((r) => r.accessor === "brightness");
     const { common } = m.readCommon(brightness);
     assert.equal(common.type, "number");
