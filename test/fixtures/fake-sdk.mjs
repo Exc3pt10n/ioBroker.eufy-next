@@ -114,7 +114,8 @@ function makeDevice(client) {
     };
     const media = {
         live: async () => new FakeLive(),
-        snapshotLive: async () => Buffer.from("not a jpeg"),
+        // as the SDK: the live frame comes with its size (snapshotStored answers with the bare JPEG)
+        snapshotLive: async () => ({ jpeg: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0xff, 0xd9]), width: 1920, height: 1080 }),
     };
     const bound = real.buildActions(CAPS, {
         ctx,
