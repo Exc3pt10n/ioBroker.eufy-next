@@ -118,17 +118,18 @@ tests.integration(path.join(__dirname, ".."), {
                 if (await harness.objects.getObjectAsync(`${P}.light.setObsolete`)) throw new Error("stale object kept");
 
                 // reads with initial values, generated from the manifest
-                const isOn = await harness.objects.getObjectAsync(`${P}.light.isOn`);
-                if (!isOn || isOn.common.type !== "boolean" || !isOn.common.write || isOn.common.role !== "switch") {
-                    throw new Error(`light.isOn: ${JSON.stringify(isOn && isOn.common)}`);
+                const spot = await harness.objects.getObjectAsync(`${P}.light.spotlightEnabled`);
+                if (!spot || spot.common.type !== "boolean" || !spot.common.write || spot.common.role !== "switch") {
+                    throw new Error(`light.spotlightEnabled: ${JSON.stringify(spot && spot.common)}`);
                 }
                 if ((await st(`${P}.light.brightness`))?.val !== 40) throw new Error("brightness initial");
                 const lockBtn = await harness.objects.getObjectAsync(`${P}.lock.lock`);
                 if (!lockBtn || lockBtn.common.role !== "button") throw new Error("lock.lock button");
 
-                // propertyChanged("battery") must reach BOTH reads backed by that property
-                await waitFor(async () => (await st(`${P}.battery.level`))?.val === 55, "battery.level = 55");
+                // propertyChanged("battery") reaches the read backed by that property. Since SDK 0.6 a device with
+                // `lock` reads param 1101 only as lock.battery (battery.level is withheld so both do not claim it).
                 await waitFor(async () => (await st(`${P}.lock.battery`))?.val === 55, "lock.battery = 55");
+                if (await harness.objects.getObjectAsync(`${P}.battery.level`)) throw new Error("battery.level beside lock.battery");
 
                 // events
                 await waitFor(async () => (await st(`${P}.events.motion.triggered`))?.val === true, "motion event");
@@ -139,10 +140,10 @@ tests.integration(path.join(__dirname, ".."), {
                 await waitFor(async () => (await st(`${P}.events.lastEvent`))?.val === "motion", "lastEvent = motion");
 
                 // Commands go through the real SDK setters/actions. The SDK refuses writes whose wire format is not
-                // verified for this (synthetic) device — light.set, lock.lock and arming.setMode here, which need a
+                // verified for this (synthetic) device — lock.lock and arming.setMode here, which need a
                 // real account identity — and the adapter must log
                 // that and carry on; the verified ones reach the command sink.
-                await harness.states.setStateAsync(`${P}.light.isOn`, { val: true, ack: false });
+                await harness.states.setStateAsync(`${P}.light.spotlightEnabled`, { val: true, ack: false });
                 await harness.states.setStateAsync(`${P}.lock.lock`, { val: true, ack: false });
                 await harness.states.setStateAsync(`${P}.light.brightness`, { val: 70, ack: false });
                 await harness.states.setStateAsync(`${P}.arming.mode`, { val: 0, ack: false });

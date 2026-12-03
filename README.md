@@ -43,13 +43,14 @@ eufy-next.0
     ├── info.name / model / modelName / available / lastSeen / capabilities …
     ├── camera.enabled / nightVision / statusLed …
     ├── battery.level / charging …
+    ├── link.lastSeen / rssi                                      (where the device reports them)
     ├── arming.mode
     ├── events.motion.triggered / lastTriggered / payload
     ├── events.lastEvent
     ├── snapshot.url / dataUrl / updated / refreshStored / refreshLive   (cameras)
     ├── livestream.start / stop / url / rtsp / active / error     (cameras)
     ├── station.reboot / p2pConnected                             (HomeBase, standalone cameras)
-    ├── ptz.presetGoto / presetSave / presetDelete                (pan & tilt cameras)
+    ├── ptz.presetGoto / presetSave / presetDelete / rotate360 / motionTracking   (pan & tilt cameras)
     └── doorbell.quickResponse / quickResponses                   (doorbells)
 ```
 
@@ -164,6 +165,18 @@ Developer information: [DEVELOPMENT.md](DEVELOPMENT.md).
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### 0.7.0 (2026-12-03)
+
+- (Exc3pt10n) Uses `@mega-yfue/eufy-sdk` 0.6. The object tree follows the SDK's new device descriptions:
+- (Exc3pt10n) New: `link.lastSeen` / `link.rssi` (check-in and signal), `ptz.motionTracking` and `ptz.rotate360` on pan &
+  tilt cameras, `leak.lowTemperature` / `lowTemperatureThreshold` on water sensors
+- (Exc3pt10n) Lights are switched with `light.spotlightEnabled`; `light.isOn` is read-only. A successful write now shows
+  the new value right away instead of waiting for the device's report
+- (Exc3pt10n) **Breaking:** objects move or disappear with the SDK: `lastSeen` / `rssi` of sensors and keypads move from
+  `contact.*`, `leak.*`, `smoke.*`, `keypad.*` to `link.*`; locks keep `lock.battery` and no longer get `battery.level`;
+  the `co` and `smartDrop` capabilities are gone. Obsolete objects are removed on start (objects with custom settings
+  are kept, with a warning) — adjust scripts and visualisations that use them
 
 ### 0.6.0 (2026-11-27)
 
