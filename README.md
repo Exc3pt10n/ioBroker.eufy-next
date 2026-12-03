@@ -166,6 +166,11 @@ Developer information: [DEVELOPMENT.md](DEVELOPMENT.md).
     ### **WORK IN PROGRESS**
 -->
 
+### 0.7.1 (2026-12-03)
+
+- (Exc3pt10n) `snapshot.refreshLive` stores the live picture again: the SDK returns it together with its size, and the
+  adapter discarded it silently. A snapshot call that returns no image is now logged as a warning
+
 ### 0.7.0 (2026-12-03)
 
 - (Exc3pt10n) Uses `@mega-yfue/eufy-sdk` 0.6. The object tree follows the SDK's new device descriptions:

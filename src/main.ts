@@ -835,10 +835,15 @@ class EufyNext extends utils.Adapter {
             }
             return;
         }
-        if (!Buffer.isBuffer(img) || !img.length) {
+        // snapshotStored() answers with the JPEG itself, snapshotLive() with { jpeg, width, height }
+        const jpeg = Buffer.isBuffer(img) ? img : (img as { jpeg?: unknown } | undefined)?.jpeg;
+        if (!Buffer.isBuffer(jpeg) || !jpeg.length) {
+            if (live || origin === 'button') {
+                this.log.warn(`${live ? 'Live snapshot' : 'Snapshot'} for ${h.manifest.name} returned no image`);
+            }
             return;
         }
-        await this.saveSnapshot(h, img);
+        await this.saveSnapshot(h, jpeg);
     }
 
     private async saveSnapshot(h: DeviceHandle, img: Buffer): Promise<void> {

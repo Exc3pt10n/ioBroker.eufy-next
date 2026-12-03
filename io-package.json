@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "eufy-next",
-        "version": "0.7.0",
+        "version": "0.7.1",
         "news": {
+            "0.7.1": {
+                "en": "Fix: \"refreshLive\" stores the live snapshot again (the SDK returns it with its size); a snapshot without an image is logged.",
+                "de": "Fix: \"refreshLive\" speichert das Live-Bild wieder (die SDK liefert es mit seiner Größe); ein Schnappschuss ohne Bild wird protokolliert.",
+                "ru": "Исправлено: \"refreshLive\" снова сохраняет живой снимок (SDK возвращает его вместе с размером); снимок без изображения записывается в журнал.",
+                "pt": "Correção: \"refreshLive\" volta a guardar a imagem ao vivo (o SDK devolve-a com o seu tamanho); um instantâneo sem imagem é registado.",
+                "nl": "Fix: \"refreshLive\" slaat de livesnapshot weer op (de SDK levert hem met zijn afmetingen); een snapshot zonder beeld wordt gelogd.",
+                "fr": "Correctif : « refreshLive » enregistre à nouveau l'image en direct (le SDK la renvoie avec sa taille) ; un instantané sans image est journalisé.",
+                "it": "Correzione: \"refreshLive\" salva di nuovo l'istantanea dal vivo (l'SDK la restituisce con le sue dimensioni); un'istantanea senza immagine viene registrata.",
+                "es": "Corrección: \"refreshLive\" vuelve a guardar la imagen en directo (el SDK la devuelve con su tamaño); una instantánea sin imagen se registra.",
+                "pl": "Poprawka: \"refreshLive\" znowu zapisuje zdjęcie na żywo (SDK zwraca je razem z rozmiarem); migawka bez obrazu jest zapisywana w logu.",
+                "uk": "Виправлено: \"refreshLive\" знову зберігає живий знімок (SDK повертає його разом із розміром); знімок без зображення записується в журнал.",
+                "zh-cn": "修复：\"refreshLive\" 再次保存实时快照（SDK 返回时附带尺寸）；没有图像的快照会记录到日志。"
+            },
             "0.7.0": {
                 "en": "Uses eufy-sdk 0.6: new link.lastSeen/rssi, PTZ motion tracking and 360° pan, lights switched via light.spotlightEnabled. Breaking: sensor lastSeen/rssi move to link.*, locks no longer get battery.level, co and smartDrop are gone; obsolete objects are removed.",
                 "de": "Nutzt eufy-sdk 0.6: neu link.lastSeen/rssi, PTZ-Bewegungsverfolgung und 360°-Schwenk, Licht wird über light.spotlightEnabled geschaltet. Breaking: lastSeen/rssi der Sensoren wandern nach link.*, Schlösser haben kein battery.level mehr, co und smartDrop entfallen; veraltete Objekte werden entfernt.",
@@ -80,19 +93,6 @@
                 "pl": "Restart i stan P2P stacji, presety PTZ, szybkie odpowiedzi dzwonka, sendTo callAction/listActions, 2FA przez SMS, zdjęcie jako data URL, odtwarzacz transmisji przez HTTPS",
                 "uk": "Перезавантаження та стан P2P станції, пресети PTZ, швидкі відповіді дверного дзвінка, sendTo callAction/listActions, 2FA через SMS, знімок як data URL, HTTPS-плеєр трансляції",
                 "zh-cn": "基站重启与 P2P 状态、PTZ 预置位、门铃快捷回复、sendTo callAction/listActions、短信 2FA、快照数据 URL、HTTPS 直播播放器"
-            },
-            "0.2.0": {
-                "en": "Camera livestream via bundled go2rtc (player URL, RTSP, maximum duration); bundled ffmpeg as fallback",
-                "de": "Kamera-Livestream über mitgeliefertes go2rtc (Player-URL, RTSP, Höchstdauer); mitgeliefertes ffmpeg als Rückfall",
-                "ru": "Прямая трансляция с камеры через встроенный go2rtc (URL плеера, RTSP, максимальная длительность); встроенный ffmpeg как запасной вариант",
-                "pt": "Transmissão ao vivo da câmera via go2rtc incluído (URL do player, RTSP, duração máxima); ffmpeg incluído como alternativa",
-                "nl": "Camera-livestream via meegeleverde go2rtc (speler-URL, RTSP, maximale duur); meegeleverde ffmpeg als terugval",
-                "fr": "Diffusion en direct de la caméra via go2rtc intégré (URL du lecteur, RTSP, durée maximale) ; ffmpeg intégré en secours",
-                "it": "Livestream della telecamera tramite go2rtc incluso (URL del player, RTSP, durata massima); ffmpeg incluso come riserva",
-                "es": "Transmisión en directo de la cámara mediante go2rtc incluido (URL del reproductor, RTSP, duración máxima); ffmpeg incluido como alternativa",
-                "pl": "Transmisja na żywo z kamery przez dołączony go2rtc (adres URL odtwarzacza, RTSP, maksymalny czas); dołączony ffmpeg jako rezerwa",
-                "uk": "Пряма трансляція з камери через вбудований go2rtc (URL плеєра, RTSP, максимальна тривалість); вбудований ffmpeg як резервний варіант",
-                "zh-cn": "通过内置 go2rtc 提供摄像头直播（播放器 URL、RTSP、最长时长）；内置 ffmpeg 作为备用"
             }
         },
         "titleLang": {

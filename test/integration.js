@@ -157,6 +157,9 @@ tests.integration(path.join(__dirname, ".."), {
                 // snapshot from the motion event (fake stored thumbnail), also as data URL
                 await waitFor(async () => (await st(`${P}.snapshot.url`))?.val, "snapshot.url");
                 await waitFor(async () => String((await st(`${P}.snapshot.dataUrl`))?.val ?? "").startsWith("data:image/jpeg;base64,/9j/"), "snapshot.dataUrl");
+                // live snapshot: the SDK answers snapshotLive() with { jpeg, width, height }, not with the JPEG itself
+                await harness.states.setStateAsync(`${P}.snapshot.refreshLive`, { val: true, ack: false });
+                await waitFor(async () => (await st(`${P}.snapshot.dataUrl`))?.val === "data:image/jpeg;base64,/9j/4P/Z", "live snapshot stored");
 
                 // 2FA code requested by e-mail (default)
                 if (!sent().some((e) => e.type === "login" && e.messageType === 2)) throw new Error("login without messageType 2");
