@@ -248,7 +248,20 @@
                     "label": "Maximum duration (seconds, 0 = unlimited)",
                     "xl": 3
                 },
-                "liveApiPort": {
+                "bind": {
+                    "type": "ip",
+                    "listenOnAllPorts": true,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 4,
+                    "lg": 3,
+                    "disabled": "!data.liveEnabled",
+                    "label": "Listen on address",
+                    "help": "Address of this host the player, RTSP and WebRTC listen on; 0.0.0.0 = all interfaces",
+                    "xl": 3
+                },
+                "port": {
                     "type": "port",
                     "newLine": true,
                     "xs": 12,
@@ -324,7 +337,7 @@
                     "disabled": "!data.liveEnabled",
                     "label": "Livestream with sound (pauses in the camera's sound are filled with silence)"
                 },
-                "liveHttps": {
+                "secure": {
                     "type": "checkbox",
                     "newLine": true,
                     "xs": 12,
@@ -335,7 +348,7 @@
                     "lg": 12,
                     "xl": 12
                 },
-                "liveCertPublic": {
+                "certPublic": {
                     "type": "certificate",
                     "certType": "public",
                     "newLine": true,
@@ -343,18 +356,18 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 3,
-                    "hidden": "!data.liveHttps",
+                    "hidden": "!data.secure",
                     "label": "Public certificate",
                     "xl": 3
                 },
-                "liveCertPrivate": {
+                "certPrivate": {
                     "type": "certificate",
                     "certType": "private",
                     "xs": 12,
                     "sm": 6,
                     "md": 4,
                     "lg": 3,
-                    "hidden": "!data.liveHttps",
+                    "hidden": "!data.secure",
                     "label": "Private key",
                     "xl": 3
                 },
@@ -362,7 +375,7 @@
                     "type": "staticText",
                     "newLine": true,
                     "xs": 12,
-                    "hidden": "!data.liveHttps",
+                    "hidden": "!data.secure",
                     "text": "Certificates come from the ioBroker system settings (Certificates). With HTTPS the adapter additionally uses the player port + 1 on 127.0.0.1 internally.",
                     "sm": 12,
                     "md": 12,

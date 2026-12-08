@@ -28,6 +28,25 @@ test("RTSP credentials go into the config and the push URL, never into the playe
     });
 });
 
+test("bind: go2rtc listens on one address, the adapter and ffmpeg reach it there", () => {
+    for (const bind of [undefined, "", "0.0.0.0", "::"]) {
+        const o = { ...opts, bind };
+        assert.equal(L.go2rtcConfig(o, []).api.listen, ":1984", String(bind));
+        assert.equal(L.localHost(o), "127.0.0.1", String(bind));
+    }
+    const v4 = { ...opts, bind: "192.168.1.5" };
+    const c = L.go2rtcConfig(v4, []);
+    assert.equal(c.api.listen, "192.168.1.5:1984");
+    assert.equal(c.rtsp.listen, "192.168.1.5:8554");
+    assert.equal(c.webrtc.listen, "192.168.1.5:8555");
+    assert.equal(L.pushUrl(v4, "CAM1"), "rtsp://192.168.1.5:8554/CAM1");
+    assert.equal(L.listenAddress({ ...opts, bind: "fe80::1" }, 1984), "[fe80::1]:1984");
+    // HTTPS: the adapter's own API port stays on loopback whatever the bind address
+    const tls = L.go2rtcConfig({ ...v4, https: { cert: "C", key: "K" } }, []);
+    assert.equal(tls.api.listen, "127.0.0.1:1985");
+    assert.equal(tls.api.tls_listen, "192.168.1.5:1984");
+});
+
 test("ffmpeg copies video and encodes audio to AAC", () => {
     const v = L.ffmpegArgs("h264", undefined, "rtsp://x/CAM1");
     assert.deepEqual(v.slice(v.indexOf("-f"), v.indexOf("-f") + 4), ["-f", "h264", "-i", "pipe:0"]);

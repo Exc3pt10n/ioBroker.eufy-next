@@ -86,9 +86,12 @@ export interface StateCommon {
 /** How a state's value travels between ioBroker and the SDK. */
 export type ValueCodec = 'raw' | 'timestamp' | 'json';
 
-/** Replace characters ioBroker forbids in object ids. */
+/**
+ * Object id part from a cloud or SDK name: letters, digits, `_` and `-` only (a whitelist, stricter than ioBroker's
+ * FORBIDDEN_CHARS; `.` would also split the id).
+ */
 export function sanitizeId(id: string): string {
-    return id.replace(/[\][*,;'"`<>\\?\s.]/g, '_');
+    return id.replace(/[^A-Za-z0-9_-]/g, '_');
 }
 
 /** "batteryTemperature" → "Battery temperature". */

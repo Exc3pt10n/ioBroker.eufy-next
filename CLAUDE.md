@@ -19,7 +19,10 @@ The adapter is TypeScript, compiled to CommonJS (`build/`), and loads the SDK wi
   Video is copied; audio is always encoded to AAC because the RTSP muxer needs the AAC config in its header, which a
   raw ADTS stream only reveals later. The raw ffmpeg input uses wall-clock timestamps and therefore needs frames in
   real time (tests play files at 15 fps). The go2rtc configuration (RTSP password, TLS key) goes into a 0600 file in
-  the instance data directory, never onto the command line.
+  the instance data directory, never onto the command line. The player's web server settings use the ioBroker
+  standard names `port`, `bind`, `secure`, `certPublic`, `certPrivate` (REVIEW_CHECKLIST of ioBroker.repositories);
+  `migrateConfig()` moves the names before 0.8.0 (`liveApiPort`, `liveHttps`, `liveCert*`) once. With a specific
+  `bind` address the adapter and ffmpeg reach go2rtc on that address instead of 127.0.0.1.
   `livestream.active`/`url` are set only once go2rtc reports a producer for the stream (`ready` → `hasProducer`);
   before that a player gets "streams: unknown error". ffmpeg uses a short probe (`-probesize`/`-analyzeduration`)
   so low-frame-rate battery cameras start quickly. A start that never becomes playable writes its reason to

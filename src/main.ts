@@ -125,6 +125,7 @@ class EufyNext extends utils.Adapter {
     private async onReady(): Promise<void> {
         await this.setStateAsync('info.connection', false, true);
         await this.subscribeStatesAsync('*');
+        await this.migrateConfig();
 
         const [major, minor] = process.versions.node.split('.').map(Number);
         if (major < 24 || (major === 24 && minor < 5)) {
@@ -154,7 +155,7 @@ class EufyNext extends utils.Adapter {
             return;
         }
 
-        if (this.config.liveEnabled !== false && this.config.liveHttps) {
+        if (this.config.liveEnabled !== false && this.config.secure) {
             await this.loadLiveCertificates();
         }
 
@@ -265,12 +266,43 @@ class EufyNext extends utils.Adapter {
         });
     }
 
+    /**
+     * 0.8.0 renamed the player's web server settings to the ioBroker standard names (`port`, `secure`, `certPublic`,
+     * `certPrivate`). Carry an older instance's values over once; changing the instance object restarts the adapter.
+     */
+    private async migrateConfig(): Promise<void> {
+        const renamed: Record<string, string> = {
+            liveApiPort: 'port',
+            liveHttps: 'secure',
+            liveCertPublic: 'certPublic',
+            liveCertPrivate: 'certPrivate',
+        };
+        const id = `system.adapter.${this.namespace}`;
+        const obj = await this.getForeignObjectAsync(id);
+        const native = obj?.native as Record<string, unknown> | undefined;
+        if (!obj || !native || !Object.keys(renamed).some(k => k in native)) {
+            return;
+        }
+        const config = this.config as unknown as Record<string, unknown>;
+        for (const [from, to] of Object.entries(renamed)) {
+            if (from in native) {
+                native[to] = native[from];
+                config[to] = native[from];
+                delete native[from];
+            }
+        }
+        this.log.info(
+            'Moved the livestream web server settings to the standard names port/secure/certPublic/certPrivate',
+        );
+        await this.setForeignObjectAsync(id, obj);
+    }
+
     /** The ioBroker certificates chosen for the HTTPS player (system.certificates). */
     private async loadLiveCertificates(): Promise<void> {
         try {
             const res = (await this.getCertificatesAsync(
-                this.config.liveCertPublic || undefined,
-                this.config.liveCertPrivate || undefined,
+                this.config.certPublic || undefined,
+                this.config.certPrivate || undefined,
             )) as unknown as [{ cert?: string; key?: string }?];
             const certs = res?.[0];
             if (certs?.cert && certs.key) {
@@ -347,11 +379,11 @@ class EufyNext extends utils.Adapter {
 
     private async onLoginError(e: unknown): Promise<void> {
         const retryAfter = (e as { retryAfterMs?: number })?.retryAfterMs;
-        const wait = Math.max(retryAfter ?? 0, RELOGIN_DEFAULT_MS);
+        const retryMs = Math.max(retryAfter ?? 0, RELOGIN_DEFAULT_MS);
         await this.setLoginStatus('error', errText(e));
         await this.setStateAsync('info.connection', false, true);
-        this.log.error(`eufy login failed: ${errText(e)} — retrying in ${Math.round(wait / 60_000)} min`);
-        this.scheduleRelogin(wait);
+        this.log.error(`eufy login failed: ${errText(e)} — retrying in ${Math.round(retryMs / 60_000)} min`);
+        this.scheduleRelogin(retryMs);
     }
 
     private scheduleRelogin(ms: number): void {
@@ -421,13 +453,13 @@ class EufyNext extends utils.Adapter {
         eufy.on('sessionExpired', err => {
             this.devicesLoaded = false;
             this.bg(this.setStateAsync('info.connection', false, true));
-            const wait = Math.max(err.retryAfterMs || 0, 60_000);
+            const retryMs = Math.max(err.retryAfterMs || 0, 60_000);
             this.log.warn(
                 `eufy session expired${err.contended ? ' (another client is using the same identity)' : ''} — ` +
-                    `logging in again in ${Math.round(wait / 1000)} s`,
+                    `logging in again in ${Math.round(retryMs / 1000)} s`,
             );
             this.bg(this.setLoginStatus('error', err.message));
-            this.scheduleRelogin(wait);
+            this.scheduleRelogin(retryMs);
         });
 
         eufy.on('connect', () => this.bg(this.setStateAsync('info.mqttConnected', true, true)));
@@ -613,8 +645,8 @@ class EufyNext extends utils.Adapter {
         const info: [string, StateCommon, ioBroker.StateValue][] = [
             ['name', stateDef('Name', 'string', 'info.name'), m.name],
             ['serialNumber', stateDef('Serial number', 'string', 'info.serial'), h.sn],
-            ['model', stateDef('Model', 'string', 'info.hardware'), m.model ?? ''],
-            ['modelName', stateDef('Model name', 'string', 'info.hardware'), m.modelName],
+            ['model', stateDef('Model', 'string', 'info.model'), m.model ?? ''],
+            ['modelName', stateDef('Model name', 'string', 'info.model'), m.modelName],
             ['codec', stateDef('Device family', 'string', 'text'), m.codec],
             ['capabilities', stateDef('Capabilities', 'string', 'json'), JSON.stringify(m.capabilities)],
             ['available', stateDef('Available', 'boolean', 'indicator.reachable'), true],
@@ -878,11 +910,7 @@ class EufyNext extends utils.Adapter {
         await this.ensureChannel(base, 'Station');
         await this.ensureState(
             `${base}.p2pConnected`,
-            stateDef(
-                'P2P session open (opened on demand, closed when idle — not a fault)',
-                'boolean',
-                'indicator.connected',
-            ),
+            stateDef('P2P session open (opened on demand, closed when idle — not a fault)', 'boolean', 'indicator'),
         );
         // The SDK restarts HomeBases and cameras that are their own station (verified on hardware).
         if (h.manifest.codec === 'station' || h.manifest.codec === 'camera') {
@@ -1046,10 +1074,11 @@ class EufyNext extends utils.Adapter {
         this.go2rtcOpts = {
             binary,
             ffmpeg,
-            apiPort: port(this.config.liveApiPort, 1984),
+            apiPort: port(this.config.port, 1984),
             rtspPort: port(this.config.liveRtspPort, 8554),
             webrtcPort: port(this.config.liveWebrtcPort, 8555),
             hostname: this.config.liveHostname?.trim() || detectHostname(),
+            bind: this.config.bind?.trim() || undefined,
             rtspUsername: this.config.liveRtspUsername?.trim() || undefined,
             rtspPassword: this.config.liveRtspPassword || undefined,
             https: this.liveCerts,
@@ -1340,7 +1369,9 @@ class EufyNext extends utils.Adapter {
             }
             // readable device values are acknowledged by the device echo (propertyChanged)
         } catch (e) {
-            this.log.warn(`Writing ${local} = ${JSON.stringify(state.val)} failed: ${errText(e)}`);
+            // never log a verification code or captcha answer
+            const shown = local.startsWith('auth.') ? '***' : JSON.stringify(state.val);
+            this.log.warn(`Writing ${local} = ${shown} failed: ${errText(e)}`);
         }
     }
 
