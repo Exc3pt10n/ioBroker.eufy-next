@@ -347,11 +347,11 @@ class EufyNext extends utils.Adapter {
 
     private async onLoginError(e: unknown): Promise<void> {
         const retryAfter = (e as { retryAfterMs?: number })?.retryAfterMs;
-        const wait = Math.max(retryAfter ?? 0, RELOGIN_DEFAULT_MS);
+        const retryMs = Math.max(retryAfter ?? 0, RELOGIN_DEFAULT_MS);
         await this.setLoginStatus('error', errText(e));
         await this.setStateAsync('info.connection', false, true);
-        this.log.error(`eufy login failed: ${errText(e)} — retrying in ${Math.round(wait / 60_000)} min`);
-        this.scheduleRelogin(wait);
+        this.log.error(`eufy login failed: ${errText(e)} — retrying in ${Math.round(retryMs / 60_000)} min`);
+        this.scheduleRelogin(retryMs);
     }
 
     private scheduleRelogin(ms: number): void {
@@ -421,13 +421,13 @@ class EufyNext extends utils.Adapter {
         eufy.on('sessionExpired', err => {
             this.devicesLoaded = false;
             this.bg(this.setStateAsync('info.connection', false, true));
-            const wait = Math.max(err.retryAfterMs || 0, 60_000);
+            const retryMs = Math.max(err.retryAfterMs || 0, 60_000);
             this.log.warn(
                 `eufy session expired${err.contended ? ' (another client is using the same identity)' : ''} — ` +
-                    `logging in again in ${Math.round(wait / 1000)} s`,
+                    `logging in again in ${Math.round(retryMs / 1000)} s`,
             );
             this.bg(this.setLoginStatus('error', err.message));
-            this.scheduleRelogin(wait);
+            this.scheduleRelogin(retryMs);
         });
 
         eufy.on('connect', () => this.bg(this.setStateAsync('info.mqttConnected', true, true)));
