@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "eufy-next",
-        "version": "0.7.1",
+        "version": "0.8.0",
         "news": {
+            "0.8.0": {
+                "en": "Livestream: new option \"Listen on address\" (bind); player settings use the standard names port/secure/certPublic/certPrivate (taken over automatically); verification codes are no longer logged; stricter object ids; corrected roles.",
+                "de": "Livestream: neue Option \"Auf Adresse lauschen\" (bind); Player-Einstellungen heißen nach Standard port/secure/certPublic/certPrivate (werden automatisch übernommen); Bestätigungscodes landen nicht mehr im Log; strengere Objekt-IDs; korrigierte Rollen.",
+                "ru": "Трансляция: новая опция \"Адрес для прослушивания\" (bind); настройки плеера используют стандартные имена port/secure/certPublic/certPrivate (переносятся автоматически); коды подтверждения больше не пишутся в журнал; более строгие ID объектов; исправлены роли.",
+                "pt": "Transmissão: nova opção \"Escutar no endereço\" (bind); as definições do player usam os nomes padrão port/secure/certPublic/certPrivate (transferidas automaticamente); códigos de verificação deixam de ir para o registo; IDs de objetos mais rígidos; funções corrigidas.",
+                "nl": "Livestream: nieuwe optie \"Luisteren op adres\" (bind); playerinstellingen gebruiken de standaardnamen port/secure/certPublic/certPrivate (automatisch overgenomen); verificatiecodes komen niet meer in het log; strengere object-id's; gecorrigeerde rollen.",
+                "fr": "Flux en direct : nouvelle option « Écouter sur l'adresse » (bind) ; les réglages du lecteur utilisent les noms standard port/secure/certPublic/certPrivate (repris automatiquement) ; les codes de vérification ne sont plus journalisés ; ID d'objets plus stricts ; rôles corrigés.",
+                "it": "Livestream: nuova opzione \"Ascolta sull'indirizzo\" (bind); le impostazioni del player usano i nomi standard port/secure/certPublic/certPrivate (riprese automaticamente); i codici di verifica non finiscono più nel log; ID oggetti più rigorosi; ruoli corretti.",
+                "es": "Transmisión: nueva opción \"Escuchar en la dirección\" (bind); los ajustes del reproductor usan los nombres estándar port/secure/certPublic/certPrivate (se transfieren automáticamente); los códigos de verificación ya no se registran; ID de objetos más estrictos; roles corregidos.",
+                "pl": "Transmisja: nowa opcja \"Nasłuchuj na adresie\" (bind); ustawienia odtwarzacza używają standardowych nazw port/secure/certPublic/certPrivate (przejmowane automatycznie); kody weryfikacyjne nie trafiają już do logu; ściślejsze ID obiektów; poprawione role.",
+                "uk": "Трансляція: нова опція \"Адреса для прослуховування\" (bind); налаштування плеєра використовують стандартні назви port/secure/certPublic/certPrivate (переносяться автоматично); коди підтвердження більше не потрапляють у журнал; суворіші ID об’єктів; виправлені ролі.",
+                "zh-cn": "直播：新增选项“监听地址”(bind)；播放器设置使用标准名称 port/secure/certPublic/certPrivate（自动迁移）；验证码不再写入日志；更严格的对象 ID；更正角色。"
+            },
             "0.7.1": {
                 "en": "Fix: \"refreshLive\" stores the live snapshot again (the SDK returns it with its size); a snapshot without an image is logged.",
                 "de": "Fix: \"refreshLive\" speichert das Live-Bild wieder (die SDK liefert es mit seiner Größe); ein Schnappschuss ohne Bild wird protokolliert.",
@@ -80,19 +93,6 @@
                 "pl": "Zmiana niekompatybilna: dystrybucja przez npm (instalacja z GitHuba już nie działa). Panel administracyjny w 11 językach, poprawki z przeglądu (role, chronione ustawienia niestandardowe, timery, obsługa błędów)",
                 "uk": "Важливо: розповсюдження через npm (встановлення з GitHub більше не працює). Інтерфейс адміністратора 11 мовами, виправлення за результатами рев’ю (ролі, захищені користувацькі налаштування, таймери, обробка помилок)",
                 "zh-cn": "重大变更：改为通过 npm 分发（不再支持从 GitHub 安装）。管理界面支持 11 种语言，并修复评审中发现的问题（状态角色、受保护的自定义设置、定时器、错误处理）"
-            },
-            "0.3.0": {
-                "en": "Station reboot and P2P state, PTZ presets, doorbell quick responses, sendTo callAction/listActions, 2FA via SMS, snapshot as data URL, HTTPS livestream player",
-                "de": "Neustart und P2P-Status der Station, PTZ-Presets, Schnellantworten der Türklingel, sendTo callAction/listActions, 2FA per SMS, Snapshot als Data-URL, HTTPS-Livestream-Player",
-                "ru": "Перезагрузка и состояние P2P станции, предустановки PTZ, быстрые ответы дверного звонка, sendTo callAction/listActions, 2FA по SMS, снимок как data URL, HTTPS-плеер трансляции",
-                "pt": "Reinício e estado P2P da estação, predefinições PTZ, respostas rápidas da campainha, sendTo callAction/listActions, 2FA por SMS, instantâneo como data URL, player de transmissão HTTPS",
-                "nl": "Herstart en P2P-status van het station, PTZ-presets, snelle antwoorden van de deurbel, sendTo callAction/listActions, 2FA via sms, snapshot als data-URL, HTTPS-livestreamspeler",
-                "fr": "Redémarrage et état P2P de la station, préréglages PTZ, réponses rapides de la sonnette, sendTo callAction/listActions, 2FA par SMS, instantané en data URL, lecteur de flux HTTPS",
-                "it": "Riavvio e stato P2P della stazione, preset PTZ, risposte rapide del campanello, sendTo callAction/listActions, 2FA via SMS, istantanea come data URL, player livestream HTTPS",
-                "es": "Reinicio y estado P2P de la estación, posiciones PTZ, respuestas rápidas del timbre, sendTo callAction/listActions, 2FA por SMS, instantánea como data URL, reproductor HTTPS",
-                "pl": "Restart i stan P2P stacji, presety PTZ, szybkie odpowiedzi dzwonka, sendTo callAction/listActions, 2FA przez SMS, zdjęcie jako data URL, odtwarzacz transmisji przez HTTPS",
-                "uk": "Перезавантаження та стан P2P станції, пресети PTZ, швидкі відповіді дверного дзвінка, sendTo callAction/listActions, 2FA через SMS, знімок як data URL, HTTPS-плеєр трансляції",
-                "zh-cn": "基站重启与 P2P 状态、PTZ 预置位、门铃快捷回复、sendTo callAction/listActions、短信 2FA、快照数据 URL、HTTPS 直播播放器"
             }
         },
         "titleLang": {
@@ -186,7 +186,8 @@
         "sdkDebug": false,
         "liveEnabled": true,
         "liveHostname": "",
-        "liveApiPort": 1984,
+        "port": 1984,
+        "bind": "0.0.0.0",
         "liveRtspPort": 8554,
         "liveWebrtcPort": 8555,
         "liveMaxDurationSec": 120,
@@ -195,9 +196,9 @@
         "liveSnapshot": true,
         "verifyMethod": "email",
         "snapshotDataUrl": true,
-        "liveHttps": false,
-        "liveCertPublic": "",
-        "liveCertPrivate": "",
+        "secure": false,
+        "certPublic": "",
+        "certPrivate": "",
         "liveAudio": true
     },
     "objects": [],

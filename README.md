@@ -86,6 +86,7 @@ page plays via MSE/HLS (with sound) or WebRTC.
   opened from another device and that address is wrong.
 - **Ports**: player/API 1984, RTSP 8554, WebRTC 8555 (TCP/UDP). The player port has **no login** — keep it in
   your home network and never forward it to the internet. RTSP can be protected with user/password.
+  *Listen on address* restricts go2rtc to one address of the host (default `0.0.0.0` = all interfaces).
 - While a stream runs, a still is stored as `snapshot.url` (option *Save a still from the running stream*).
 - Sound: battery cameras send their sound in bursts. Browser players only play while picture and sound both have
   data, so the adapter fills the pauses with silence. Turn off *Livestream with sound* for video only.
@@ -165,6 +166,16 @@ Developer information: [DEVELOPMENT.md](DEVELOPMENT.md).
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### 0.8.0 (2026-12-08)
+
+- (Exc3pt10n) Livestream: new option *Listen on address* (`bind`) to restrict the player, RTSP and WebRTC to one
+  address of the host
+- (Exc3pt10n) The player's web server settings use the ioBroker standard names `port`, `secure`, `certPublic` and
+  `certPrivate`; existing settings are carried over automatically on the first start
+- (Exc3pt10n) A failed verification code or captcha answer is no longer written to the log
+- (Exc3pt10n) Object ids from cloud names keep only letters, digits, `_` and `-`
+- (Exc3pt10n) Roles: `info.model` / `info.modelName` use `info.model`, `station.p2pConnected` uses `indicator`
 
 ### 0.7.1 (2026-12-03)
 

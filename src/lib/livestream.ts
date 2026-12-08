@@ -42,6 +42,8 @@ export interface Go2rtcOptions {
     webrtcPort: number;
     /** Host the player is reached under (also announced as WebRTC candidate). */
     hostname: string;
+    /** Local address go2rtc listens on (player, RTSP, WebRTC); empty, `0.0.0.0` or `::` = all interfaces. */
+    bind?: string;
     rtspUsername?: string;
     rtspPassword?: string;
     /** Serve the player over HTTPS on `apiPort`; the adapter itself then talks to go2rtc on loopback. */
@@ -59,9 +61,28 @@ export function internalApiPort(o: Go2rtcOptions): number {
     return o.https ? o.apiPort + 1 : o.apiPort;
 }
 
+function bindsAll(bind: string | undefined): boolean {
+    const b = bind?.trim() ?? '';
+    return b === '' || b === '0.0.0.0' || b === '::';
+}
+
+function hostPart(address: string): string {
+    return address.includes(':') ? `[${address}]` : address;
+}
+
+/** go2rtc `listen` value for a port on the configured bind address. */
+export function listenAddress(o: Go2rtcOptions, port: number): string {
+    return bindsAll(o.bind) ? `:${port}` : `${hostPart(o.bind!.trim())}:${port}`;
+}
+
+/** Address the adapter and ffmpeg use to reach go2rtc: loopback, unless go2rtc listens on one address only. */
+export function localHost(o: Go2rtcOptions): string {
+    return bindsAll(o.bind) ? '127.0.0.1' : hostPart(o.bind!.trim());
+}
+
 /** The go2rtc configuration (passed as inline JSON via `-config`). */
 export function go2rtcConfig(o: Go2rtcOptions, streams: readonly string[]): Record<string, unknown> {
-    const rtsp: Record<string, unknown> = { listen: `:${o.rtspPort}` };
+    const rtsp: Record<string, unknown> = { listen: listenAddress(o, o.rtspPort) };
     if (o.rtspUsername) {
         rtsp.username = o.rtspUsername;
         rtsp.password = o.rtspPassword ?? '';
@@ -70,13 +91,16 @@ export function go2rtcConfig(o: Go2rtcOptions, streams: readonly string[]): Reco
         api: o.https
             ? {
                   listen: `127.0.0.1:${internalApiPort(o)}`,
-                  tls_listen: `:${o.apiPort}`,
+                  tls_listen: listenAddress(o, o.apiPort),
                   tls_cert: o.https.cert,
                   tls_key: o.https.key,
               }
-            : { listen: `:${o.apiPort}` },
+            : { listen: listenAddress(o, o.apiPort) },
         rtsp,
-        webrtc: { listen: `:${o.webrtcPort}`, candidates: [`${o.hostname}:${o.webrtcPort}`, `stun:${o.webrtcPort}`] },
+        webrtc: {
+            listen: listenAddress(o, o.webrtcPort),
+            candidates: [`${o.hostname}:${o.webrtcPort}`, `stun:${o.webrtcPort}`],
+        },
         ffmpeg: { bin: o.ffmpeg },
         log: { level: 'warn' },
         // A stream with no source accepts an incoming RTSP push under its name.
@@ -84,12 +108,12 @@ export function go2rtcConfig(o: Go2rtcOptions, streams: readonly string[]): Reco
     };
 }
 
-/** Where ffmpeg pushes to — go2rtc's own RTSP server on loopback. */
+/** Where ffmpeg pushes to — go2rtc's own RTSP server, on loopback unless it listens on one address only. */
 export function pushUrl(o: Go2rtcOptions, stream: string): string {
     const auth = o.rtspUsername
         ? `${encodeURIComponent(o.rtspUsername)}:${encodeURIComponent(o.rtspPassword ?? '')}@`
         : '';
-    return `rtsp://${auth}127.0.0.1:${o.rtspPort}/${encodeURIComponent(stream)}`;
+    return `rtsp://${auth}${localHost(o)}:${o.rtspPort}/${encodeURIComponent(stream)}`;
 }
 
 /** The URLs a player uses. */
@@ -287,7 +311,8 @@ export class Go2rtcServer {
 
     /** Call go2rtc's API on loopback. */
     public async api(path: string, method = 'GET'): Promise<Response> {
-        const res = await fetch(`http://127.0.0.1:${internalApiPort(this.opts)}${path}`, {
+        const host = this.opts.https ? '127.0.0.1' : localHost(this.opts);
+        const res = await fetch(`http://${host}:${internalApiPort(this.opts)}${path}`, {
             method,
             signal: AbortSignal.timeout(5000),
         });

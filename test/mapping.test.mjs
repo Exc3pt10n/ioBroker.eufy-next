@@ -182,6 +182,8 @@ test("JSON arguments: array and object form", () => {
 
 test("sanitizeId and humanize", () => {
     assert.equal(m.sanitizeId("T8410.ABC 1"), "T8410_ABC_1");
+    assert.equal(m.sanitizeId("temp°C§x😀"), "temp_C_x__");
+    assert.equal(m.sanitizeId("a-b_C9"), "a-b_C9");
     assert.equal(m.humanize("batteryTemperature"), "Battery temperature");
     assert.equal(m.humanize("smart_light"), "Smart light");
 });

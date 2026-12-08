@@ -38,7 +38,8 @@ anbietet (z. B. `camera.nightVision`, `battery.level`, `arming.mode`, `light.bri
   `livestream.error`. Akku-Kameras senden ihren Ton nur stoßweise; Pausen füllt der Adapter mit Stille,
   sonst bleibt das Bild im Browser schwarz. Mit der Option *Livestream mit Ton* aus gibt es nur Bild.
   Der Stream endet nach der Höchstdauer (Standard 120 s), weil Akku-Kameras beim Streamen leerlaufen. Den Player-Port
-  nur im Heimnetz nutzen und nicht ins Internet weiterleiten.
+  nur im Heimnetz nutzen und nicht ins Internet weiterleiten. Mit *Auf Adresse lauschen* lässt sich go2rtc auf eine
+  Adresse des Hosts beschränken (Standard `0.0.0.0` = alle Schnittstellen).
 - **Station:** `station.reboot` startet eine HomeBase oder eine Kamera ohne HomeBase neu; `station.p2pConnected` zeigt
   eine offene P2P-Sitzung (`false` ist der normale Ruhezustand).
 - **PTZ-Presets** (`ptz.presetGoto` …), 360°-Schwenk (`ptz.rotate360`) und Bewegungsverfolgung (`ptz.motionTracking`), **Schnellantworten** der Türklingel (`doorbell.quickResponse`) sowie

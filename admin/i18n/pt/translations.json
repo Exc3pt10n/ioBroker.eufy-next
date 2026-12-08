@@ -52,5 +52,7 @@
     "Client identity (openudid, optional)": "Identidade do cliente (openudid, opcional)",
     "Leave empty — a stable random identity is generated per instance.": "Deixe vazio — é gerada uma identidade aleatória estável por instância.",
     "Verbose SDK logging (info/warn of the SDK in the ioBroker log)": "Registo detalhado do SDK (info/warn do SDK no registo do ioBroker)",
-    "Livestream with sound (pauses in the camera's sound are filled with silence)": "Transmissão com som (pausas no som da câmara são preenchidas com silêncio)"
+    "Livestream with sound (pauses in the camera's sound are filled with silence)": "Transmissão com som (pausas no som da câmara são preenchidas com silêncio)",
+    "Listen on address": "Escutar no endereço",
+    "Address of this host the player, RTSP and WebRTC listen on; 0.0.0.0 = all interfaces": "Endereço deste host em que o player, RTSP e WebRTC escutam; 0.0.0.0 = todas as interfaces"
 }

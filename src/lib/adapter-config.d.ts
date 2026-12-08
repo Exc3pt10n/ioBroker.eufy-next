@@ -15,7 +15,10 @@ declare global {
             sdkDebug: boolean;
             liveEnabled: boolean;
             liveHostname: string;
-            liveApiPort: number;
+            /** go2rtc player / API port */
+            port: number;
+            /** local address go2rtc listens on; 0.0.0.0 = all interfaces */
+            bind: string;
             liveRtspPort: number;
             liveWebrtcPort: number;
             liveMaxDurationSec: number;
@@ -23,9 +26,9 @@ declare global {
             liveRtspPassword: string;
             liveSnapshot: boolean;
             liveAudio: boolean;
-            liveHttps: boolean;
-            liveCertPublic: string;
-            liveCertPrivate: string;
+            secure: boolean;
+            certPublic: string;
+            certPrivate: string;
             verifyMethod: 'email' | 'sms';
             snapshotDataUrl: boolean;
         }

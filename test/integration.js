@@ -65,6 +65,7 @@ tests.integration(path.join(__dirname, ".."), {
                         countryCode: "de",
                         eventResetSec: 0,
                         liveHostname: "127.0.0.1",
+                        // setting name before 0.8.0: the adapter moves it to "port" on start
                         liveApiPort: LIVE_PORT,
                         liveRtspPort: LIVE_PORT + 1,
                         liveWebrtcPort: LIVE_PORT + 2,
@@ -107,6 +108,12 @@ tests.integration(path.join(__dirname, ".."), {
 
                 await harness.states.setStateAsync("eufy-next.0.auth.verifyCode", { val: "123456", ack: false });
                 await waitFor(async () => (await st("eufy-next.0.info.connection"))?.val === true, "connection");
+
+                // the old player port setting was moved to the standard name
+                const inst = await harness.objects.getObjectAsync("system.adapter.eufy-next.0");
+                if (inst.native.port !== LIVE_PORT || "liveApiPort" in inst.native) {
+                    throw new Error(`config migration: ${JSON.stringify({ port: inst.native.port, old: inst.native.liveApiPort })}`);
+                }
 
                 // device + info
                 const devObj = await harness.objects.getObjectAsync(P);
