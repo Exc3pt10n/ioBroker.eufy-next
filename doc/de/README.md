@@ -29,6 +29,8 @@ Die Sitzung wird im Datenverzeichnis der Instanz gespeichert; spätere Neustarts
 Alle Geräte erscheinen unter `eufy-next.0.<Seriennummer>` mit genau den Datenpunkten, die das SDK für dieses Gerät
 anbietet (z. B. `camera.nightVision`, `battery.level`, `arming.mode`, `light.brightness`):
 
+- **Erreichbarkeit:** `info.available` (`true` = erreichbar) und umgekehrt `info.unreachable` (`true` = nicht
+  erreichbar, Rolle `indicator.maintenance.unreach`).
 - **Werte** werden live aktualisiert; schreibbare Werte lösen beim Setzen (ohne `ack`) einen Befehl aus.
 - **Ereignisse** (Bewegung, Person, Klingel, Alarm …) unter `events.<name>.triggered`, `lastTriggered`, `payload`.
 - **Snapshots** von Kameras: `snapshot.url` (Datei), `snapshot.dataUrl` (für `<img src>`), aktualisiert bei Ereignissen

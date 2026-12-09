@@ -1,6 +1,6 @@
 # Development
 
-Notes for contributors. User documentation: [README.md](README.md) (English) and [docs/de/README.md](docs/de/README.md)
+Notes for contributors. User documentation: [README.md](README.md) (English) and [doc/de/README.md](doc/de/README.md)
 (German).
 
 ## Setup and checks

@@ -121,6 +121,7 @@ tests.integration(path.join(__dirname, ".."), {
                     throw new Error(`device object: ${JSON.stringify(devObj)}`);
                 }
                 if ((await st(`${P}.info.modelName`))?.val !== "Floodlight Cam") throw new Error("info.modelName");
+                if ((await st(`${P}.info.unreachable`))?.val !== false) throw new Error("info.unreachable");
 
                 if (await harness.objects.getObjectAsync(`${P}.light.setObsolete`)) throw new Error("stale object kept");
 

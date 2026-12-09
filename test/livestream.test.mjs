@@ -47,6 +47,19 @@ test("bind: go2rtc listens on one address, the adapter and ffmpeg reach it there
     assert.equal(tls.api.tls_listen, "192.168.1.5:1984");
 });
 
+test("usedPorts lists every listening port for js-controller's used-resources registry", () => {
+    assert.deepEqual(L.usedPorts(opts), [
+        { type: "tcpPort", data: { port: 1984 } },
+        { type: "tcpPort", data: { port: 8554 } },
+        { type: "tcpPort", data: { port: 8555 } },
+        { type: "udpPort", data: { port: 8555 } },
+    ]);
+    const https = L.usedPorts({ ...opts, bind: "192.168.1.5", https: { cert: "c", key: "k" } });
+    assert.deepEqual(https[0], { type: "tcpPort", data: { port: 1984, bind: "192.168.1.5" } });
+    assert.deepEqual(https.at(-1), { type: "tcpPort", data: { port: 1985, bind: "127.0.0.1" } });
+    assert.equal(L.usedPorts({ ...opts, bind: "0.0.0.0" })[0].data.bind, undefined);
+});
+
 test("ffmpeg copies video and encodes audio to AAC", () => {
     const v = L.ffmpegArgs("h264", undefined, "rtsp://x/CAM1");
     assert.deepEqual(v.slice(v.indexOf("-f"), v.indexOf("-f") + 4), ["-f", "h264", "-i", "pipe:0"]);
