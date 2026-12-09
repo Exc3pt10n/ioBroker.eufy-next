@@ -133,6 +133,15 @@ test("light: spotlightEnabled is a switch driven by light.setEnabled, brightness
     assert.equal(common.unit, "%");
 });
 
+test("signal strength reads get value.rssi", () => {
+    const rssiReads = details.flatMap((d) => d.reads.filter((r) => /rssi/i.test(r.accessor) || /rssi/i.test(r.property)));
+    assert.ok(rssiReads.length, "SDK exposes rssi reads");
+    for (const r of rssiReads) {
+        const { common } = m.readCommon(r);
+        if (common.type === "number" && !common.write) assert.equal(common.role, "value.rssi", r.accessor);
+    }
+});
+
 test("lock.lock is a button", () => {
     const lock = details.find((d) => d.accessor === "lock");
     const p = m.planAction(lock, lock.actions.find((a) => a.name === "lock"));

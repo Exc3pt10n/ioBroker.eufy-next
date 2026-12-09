@@ -7,7 +7,7 @@ keypads, robot vacuums, mowers and smart lights — built on the new
 [`@mega-yfue/eufy-sdk`](https://github.com/mega-yfue/eufy-sdk), which speaks the current eufy **v6 cloud**
 with realtime events over push, MQTT and P2P.
 
-Manufacturer: [eufy (Anker Innovations)](https://www.eufy.com/). German description: [docs/de/README.md](docs/de/README.md).
+Manufacturer: [eufy (Anker Innovations)](https://www.eufy.com/). German description: [doc/de/README.md](doc/de/README.md).
 
 > Independent and unofficial. Not affiliated with, endorsed by, or sponsored by Anker Innovations or eufy.
 
@@ -40,7 +40,7 @@ eufy-next.0
 ├── info.connection / loginStatus / loginMessage / captchaImage / pushConnected / mqttConnected
 ├── auth.verifyCode / captchaAnswer / relogin
 └── <SERIAL>
-    ├── info.name / model / modelName / available / lastSeen / capabilities …
+    ├── info.name / model / modelName / available / unreachable / lastSeen / capabilities …
     ├── camera.enabled / nightVision / statusLed …
     ├── battery.level / charging …
     ├── link.lastSeen / rssi                                      (where the device reports them)
@@ -166,6 +166,15 @@ Developer information: [DEVELOPMENT.md](DEVELOPMENT.md).
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### 0.9.0 (2026-12-09)
+
+- (Exc3pt10n) New state `info.unreachable` (role `indicator.maintenance.unreach`) next to `info.available`, as the
+  ioBroker type detector expects
+- (Exc3pt10n) Livestream: the ports of the player, RTSP and WebRTC (TCP and UDP) are declared in js-controller's
+  used-resources registry (js-controller with that feature; older versions are unaffected)
+- (Exc3pt10n) Signal strength states (`link.rssi`, `camera.wifiRssi`, …) use the role `value.rssi`
+- (Exc3pt10n) The German documentation moved from `docs/de/` to `doc/de/` and is listed in `common.docs`
 
 ### 0.8.0 (2026-12-08)
 

@@ -188,6 +188,9 @@ function booleanSensorRole(name: string): string {
 /** Choose a role from what the value means, whether it is writable, and its property name. */
 function roleFor(kind: string | undefined, type: ioBroker.CommonType, writable: boolean, property: string): string {
     const p = property.toLowerCase();
+    if (type === 'number' && !writable && p.includes('rssi')) {
+        return 'value.rssi';
+    }
     switch (kind) {
         case 'boolean':
             return writable ? 'switch' : booleanSensorRole(p);

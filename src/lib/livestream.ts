@@ -80,6 +80,28 @@ export function localHost(o: Go2rtcOptions): string {
     return bindsAll(o.bind) ? '127.0.0.1' : hostPart(o.bind!.trim());
 }
 
+/** A port go2rtc listens on, in the payload format of js-controller's used-resources registry. */
+export interface UsedPort {
+    type: 'tcpPort' | 'udpPort';
+    data: { port: number; bind?: string };
+}
+
+/** Every port the go2rtc configuration of {@link go2rtcConfig} listens on. */
+export function usedPorts(o: Go2rtcOptions): UsedPort[] {
+    const bind = bindsAll(o.bind) ? undefined : o.bind!.trim();
+    const on = (type: UsedPort['type'], port: number, address = bind): UsedPort => ({
+        type,
+        data: address ? { port, bind: address } : { port },
+    });
+    const ports = [on('tcpPort', o.apiPort), on('tcpPort', o.rtspPort), on('tcpPort', o.webrtcPort)];
+    // WebRTC media also runs over UDP on the same port
+    ports.push(on('udpPort', o.webrtcPort));
+    if (o.https) {
+        ports.push(on('tcpPort', internalApiPort(o), '127.0.0.1'));
+    }
+    return ports;
+}
+
 /** The go2rtc configuration (passed as inline JSON via `-config`). */
 export function go2rtcConfig(o: Go2rtcOptions, streams: readonly string[]): Record<string, unknown> {
     const rtsp: Record<string, unknown> = { listen: listenAddress(o, o.rtspPort) };

@@ -41,6 +41,7 @@ import {
     LiveSession,
     detectHostname,
     playerUrls,
+    usedPorts,
     pushUrl,
 } from './lib/livestream';
 
@@ -491,7 +492,7 @@ class EufyNext extends utils.Adapter {
         eufy.on('availability', (o: AvailabilityObservation) => {
             const h = this.devices.get(o.entity.sn);
             if (h) {
-                this.bg(this.setStateAsync(`${h.oid}.info.available`, o.availability === 'available', true));
+                this.bg(this.setAvailable(h, o.availability === 'available'));
             }
         });
 
@@ -507,7 +508,7 @@ class EufyNext extends utils.Adapter {
             this.log.info(`eufy device removed from the account: ${d.name ?? d.model} (${d.sn})`);
             if (h) {
                 this.devices.delete(d.sn);
-                this.bg(this.setStateAsync(`${h.oid}.info.available`, false, true));
+                this.bg(this.setAvailable(h, false));
             }
         });
 
@@ -650,6 +651,8 @@ class EufyNext extends utils.Adapter {
             ['codec', stateDef('Device family', 'string', 'text'), m.codec],
             ['capabilities', stateDef('Capabilities', 'string', 'json'), JSON.stringify(m.capabilities)],
             ['available', stateDef('Available', 'boolean', 'indicator.reachable'), true],
+            // The type detector needs the inverted counterpart of `available`
+            ['unreachable', stateDef('Unreachable', 'boolean', 'indicator.maintenance.unreach'), false],
             ['lastSeen', stateDef('Last seen', 'number', 'value.time'), null],
         ];
         if (rec?.stationSn && rec.stationSn !== h.sn) {
@@ -657,7 +660,7 @@ class EufyNext extends utils.Adapter {
         }
         for (const [name, common, value] of info) {
             await this.ensureState(`${oid}.info.${name}`, common);
-            if (value !== null && !(name === 'available' && !initial)) {
+            if (value !== null && !((name === 'available' || name === 'unreachable') && !initial)) {
                 await this.setStateAsync(`${oid}.info.${name}`, value, true);
             }
         }
@@ -1134,8 +1137,40 @@ class EufyNext extends utils.Adapter {
                 info: m => this.log.info(m),
                 warn: m => this.log.warn(m),
             });
+            this.bg(this.registerUsedPorts(opts));
         }
         return this.go2rtc;
+    }
+
+    /**
+     * Declares go2rtc's listening ports in js-controller's used-resources registry (`common.declareUsedResources`).
+     * Older controllers lack the API; a failed registration never stops the adapter.
+     */
+    private async registerUsedPorts(opts: Go2rtcOptions): Promise<void> {
+        const self = this as unknown as {
+            registerUsedResource?: (type: string, data: Record<string, unknown>) => Promise<void>;
+        };
+        if (
+            typeof self.registerUsedResource !== 'function' ||
+            !this.supportsFeature('CONTROLLER_USED_RESOURCES' as ioBroker.SupportedFeature)
+        ) {
+            return;
+        }
+        for (const { type, data } of usedPorts(opts)) {
+            try {
+                await self.registerUsedResource(type, data);
+            } catch (e) {
+                // the host refuses or does not answer; the other ports would fare the same
+                this.log.debug(`Cannot register ${type} ${data.port} as used: ${errText(e)}`);
+                return;
+            }
+        }
+    }
+
+    /** `info.available` and its inverted counterpart `info.unreachable` (indicator.maintenance.unreach). */
+    private async setAvailable(h: DeviceHandle, available: boolean): Promise<void> {
+        await this.setStateAsync(`${h.oid}.info.available`, available, true);
+        await this.setStateAsync(`${h.oid}.info.unreachable`, !available, true);
     }
 
     private async setLiveStates(h: DeviceHandle, urls: { url: string; rtsp: string } | undefined): Promise<void> {

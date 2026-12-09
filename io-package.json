@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "eufy-next",
-        "version": "0.8.0",
+        "version": "0.9.0",
         "news": {
+            "0.9.0": {
+                "en": "New state info.unreachable (indicator.maintenance.unreach) per device; the livestream ports are declared in the used-resources registry; signal strength uses the role value.rssi; German documentation moved to doc/de",
+                "de": "Neuer Datenpunkt info.unreachable (indicator.maintenance.unreach) je Gerät; die Livestream-Ports werden in der Ressourcen-Registry gemeldet; Signalstärke mit der Rolle value.rssi; deutsche Dokumentation nach doc/de verschoben",
+                "ru": "Новое состояние info.unreachable (indicator.maintenance.unreach) для каждого устройства; порты прямой трансляции регистрируются в реестре используемых ресурсов; уровень сигнала использует роль value.rssi; немецкая документация перенесена в doc/de",
+                "pt": "Novo estado info.unreachable (indicator.maintenance.unreach) por dispositivo; as portas da transmissão ao vivo são declaradas no registo de recursos usados; a intensidade do sinal usa a função value.rssi; documentação alemã movida para doc/de",
+                "nl": "Nieuwe status info.unreachable (indicator.maintenance.unreach) per apparaat; de livestreampoorten worden in het register van gebruikte bronnen aangemeld; signaalsterkte gebruikt de rol value.rssi; Duitse documentatie verplaatst naar doc/de",
+                "fr": "Nouvel état info.unreachable (indicator.maintenance.unreach) par appareil ; les ports du flux en direct sont déclarés dans le registre des ressources utilisées ; la force du signal utilise le rôle value.rssi ; documentation allemande déplacée vers doc/de",
+                "it": "Nuovo stato info.unreachable (indicator.maintenance.unreach) per dispositivo; le porte del livestream sono dichiarate nel registro delle risorse usate; la potenza del segnale usa il ruolo value.rssi; documentazione tedesca spostata in doc/de",
+                "es": "Nuevo estado info.unreachable (indicator.maintenance.unreach) por dispositivo; los puertos de la transmisión en directo se declaran en el registro de recursos usados; la intensidad de la señal usa el rol value.rssi; documentación alemana movida a doc/de",
+                "pl": "Nowy stan info.unreachable (indicator.maintenance.unreach) dla każdego urządzenia; porty transmisji na żywo są zgłaszane w rejestrze używanych zasobów; siła sygnału używa roli value.rssi; niemiecka dokumentacja przeniesiona do doc/de",
+                "uk": "Новий стан info.unreachable (indicator.maintenance.unreach) для кожного пристрою; порти прямої трансляції реєструються в реєстрі використаних ресурсів; рівень сигналу використовує роль value.rssi; німецьку документацію перенесено до doc/de",
+                "zh-cn": "每个设备新增状态 info.unreachable (indicator.maintenance.unreach)；直播端口在已用资源注册表中声明；信号强度使用角色 value.rssi；德语文档移至 doc/de"
+            },
             "0.8.0": {
                 "en": "Livestream: new option \"Listen on address\" (bind); player settings use the standard names port/secure/certPublic/certPrivate (taken over automatically); verification codes are no longer logged; stricter object ids; corrected roles.",
                 "de": "Livestream: neue Option \"Auf Adresse lauschen\" (bind); Player-Einstellungen heißen nach Standard port/secure/certPublic/certPrivate (werden automatisch übernommen); Bestätigungscodes landen nicht mehr im Log; strengere Objekt-IDs; korrigierte Rollen.",
@@ -80,19 +93,6 @@
                 "pl": "Poprawki dla narzędzia sprawdzającego repozytorium ioBroker (timery, bez process.env, README bez poleceń instalacji); ffmpeg: skonfigurowana ścieżka, w przeciwnym razie dołączony",
                 "uk": "Виправлення для перевірки репозиторію ioBroker (таймери, без process.env, README без команд встановлення); ffmpeg: заданий шлях, інакше вбудований",
                 "zh-cn": "针对 ioBroker 仓库检查器的修复（定时器、不再使用 process.env、README 中不含安装命令）；ffmpeg：使用配置的路径，否则使用内置版本"
-            },
-            "0.4.0": {
-                "en": "Breaking: distributed via npm (installation from GitHub no longer works). Admin UI in 11 languages, review fixes (state roles, protected custom settings, timers, error handling)",
-                "de": "Breaking: Verteilung über npm (Installation aus GitHub funktioniert nicht mehr). Admin-Oberfläche in 11 Sprachen, Korrekturen aus dem Review (Rollen, geschützte Custom-Einstellungen, Timer, Fehlerbehandlung)",
-                "ru": "Важно: распространение через npm (установка из GitHub больше не работает). Интерфейс администратора на 11 языках, исправления по итогам ревью (роли, защита пользовательских настроек, таймеры, обработка ошибок)",
-                "pt": "Importante: distribuição via npm (a instalação a partir do GitHub deixa de funcionar). Interface de administração em 11 idiomas, correções da revisão (funções, definições personalizadas protegidas, temporizadores, tratamento de erros)",
-                "nl": "Breaking: verspreiding via npm (installatie vanaf GitHub werkt niet meer). Beheerinterface in 11 talen, verbeteringen uit de review (rollen, beschermde custom-instellingen, timers, foutafhandeling)",
-                "fr": "Rupture : distribution via npm (l'installation depuis GitHub ne fonctionne plus). Interface d'administration en 11 langues, corrections issues de la revue (rôles, paramètres personnalisés protégés, minuteries, gestion des erreurs)",
-                "it": "Importante: distribuzione tramite npm (l'installazione da GitHub non funziona più). Interfaccia di amministrazione in 11 lingue, correzioni dalla revisione (ruoli, impostazioni personalizzate protette, timer, gestione degli errori)",
-                "es": "Importante: distribución a través de npm (la instalación desde GitHub ya no funciona). Interfaz de administración en 11 idiomas, correcciones de la revisión (roles, ajustes personalizados protegidos, temporizadores, gestión de errores)",
-                "pl": "Zmiana niekompatybilna: dystrybucja przez npm (instalacja z GitHuba już nie działa). Panel administracyjny w 11 językach, poprawki z przeglądu (role, chronione ustawienia niestandardowe, timery, obsługa błędów)",
-                "uk": "Важливо: розповсюдження через npm (встановлення з GitHub більше не працює). Інтерфейс адміністратора 11 мовами, виправлення за результатами рев’ю (ролі, захищені користувацькі налаштування, таймери, обробка помилок)",
-                "zh-cn": "重大变更：改为通过 npm 分发（不再支持从 GitHub 安装）。管理界面支持 11 种语言，并修复评审中发现的问题（状态角色、受保护的自定义设置、定时器、错误处理）"
             }
         },
         "titleLang": {
@@ -141,6 +141,10 @@
         "icon": "eufy-next.svg",
         "extIcon": "https://raw.githubusercontent.com/Exc3pt10n/ioBroker.eufy-next/main/admin/eufy-next.svg",
         "readme": "https://github.com/Exc3pt10n/ioBroker.eufy-next/blob/main/README.md",
+        "docs": {
+            "en": "README.md",
+            "de": "doc/de/README.md"
+        },
         "loglevel": "info",
         "tier": 2,
         "mode": "daemon",
@@ -149,6 +153,7 @@
         "connectionType": "cloud",
         "dataSource": "push",
         "messagebox": true,
+        "declareUsedResources": true,
         "adminUI": {
             "config": "json"
         },

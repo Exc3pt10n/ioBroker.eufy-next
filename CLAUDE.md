@@ -31,6 +31,11 @@ The adapter is TypeScript, compiled to CommonJS (`build/`), and loads the SDK wi
   data, so `LiveSession` fills pauses with silence at the real frame rate (silent mono AAC-LC block `01 18 20 07`
   under the camera's ADTS header; 0xD5 for G.711). The integration test uses `FAKE_SDK_AUDIO=sparse`; a reproduction
   with Chromium (playwright) showed `currentTime` stuck at 0 without the fill.
+- Every device has `info.available` (`indicator.reachable`) and the inverted `info.unreachable`
+  (`indicator.maintenance.unreach`, required by the type detector); set both through `setAvailable()`.
+- `common.declareUsedResources: true`: the adapter registers go2rtc's ports itself (`usedPorts()` in livestream.ts:
+  player, RTSP, WebRTC TCP+UDP, internal HTTP port in HTTPS mode) once the go2rtc server object is created, guarded by
+  `supportsFeature('CONTROLLER_USED_RESOURCES')` and try/catch. Keep `usedPorts()` in step with `go2rtcConfig()`.
 - The SDK refuses unverified write paths with an exception — intended; the adapter logs a warning and carries on.
 - Roles follow the ioBroker role list (stateroles.md): no bare `level.mode`/`value.mode`; `value.*` only for
   read-only numbers, `level.*`/`switch` readable and writable. `test/mapping.test.mjs` enforces this for every state
@@ -64,7 +69,7 @@ Update each time:
   (en, de, ru, pt, nl, fr, it, es, pl, uk, zh-cn); keep **at most 7 entries** and only versions that exist on npm
 - `README.md`: section `### X.Y.Z (YYYY-MM-DD)` at the top of the changelog, entries **in English** as
   `- (Exc3pt10n) …`. The README must be English only (ioBroker repository checker); the German description is
-  `docs/de/README.md` and is updated with new features. Older changelog entries may move to `CHANGELOG_OLD.md`.
+  `doc/de/README.md` and is updated with new features. Older changelog entries may move to `CHANGELOG_OLD.md`.
 
 ### Release
 
