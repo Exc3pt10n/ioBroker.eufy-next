@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "eufy-next",
-        "version": "0.9.0",
+        "version": "0.10.0",
         "news": {
+            "0.10.0": {
+                "en": "eufy-sdk 0.7: settings and their choices follow eufy's product description. Breaking: some choices have new numbers (e.g. night vision, notification style) and settings the product does not have are removed - check your scripts. The setting \"Value cache TTL\" is gone.",
+                "de": "eufy-sdk 0.7: Einstellungen und ihre Auswahlwerte folgen der Produktbeschreibung von eufy. Breaking: Einige Auswahlwerte haben neue Zahlen (z. B. Nachtsicht, Benachrichtigungsstil), und Einstellungen, die das Produkt nicht hat, entfallen - bitte Skripte prüfen. Die Einstellung \"Werte-Cache-Dauer\" entfällt.",
+                "ru": "eufy-sdk 0.7: настройки и их варианты соответствуют описанию продукта eufy. Несовместимо: у некоторых вариантов новые числа (например, ночное видение, стиль уведомлений), а настройки, которых нет у продукта, удалены - проверьте скрипты. Настройка \"Время жизни кэша значений\" удалена.",
+                "pt": "eufy-sdk 0.7: as definições e as suas opções seguem a descrição do produto da eufy. Incompatível: algumas opções têm novos números (p. ex. visão noturna, estilo de notificação) e as definições que o produto não tem são removidas - verifique os seus scripts. A definição \"Validade da cache de valores\" foi removida.",
+                "nl": "eufy-sdk 0.7: instellingen en hun keuzes volgen de productbeschrijving van eufy. Breaking: sommige keuzes hebben nieuwe nummers (bijv. nachtzicht, meldingsstijl) en instellingen die het product niet heeft, vervallen - controleer je scripts. De instelling \"Geldigheid waardecache\" vervalt.",
+                "fr": "eufy-sdk 0.7 : les réglages et leurs choix suivent la description du produit fournie par eufy. Incompatible : certains choix ont de nouveaux numéros (p. ex. vision nocturne, style de notification) et les réglages absents du produit sont supprimés - vérifiez vos scripts. Le réglage « Durée de validité du cache des valeurs » disparaît.",
+                "it": "eufy-sdk 0.7: le impostazioni e le loro scelte seguono la descrizione del prodotto di eufy. Incompatibile: alcune scelte hanno nuovi numeri (ad es. visione notturna, stile di notifica) e le impostazioni che il prodotto non ha vengono rimosse - controllare gli script. L'impostazione \"Durata della cache dei valori\" è stata rimossa.",
+                "es": "eufy-sdk 0.7: los ajustes y sus opciones siguen la descripción del producto de eufy. Incompatible: algunas opciones tienen nuevos números (p. ej. visión nocturna, estilo de notificación) y se eliminan los ajustes que el producto no tiene - revise sus scripts. Se elimina el ajuste \"Validez de la caché de valores\".",
+                "pl": "eufy-sdk 0.7: ustawienia i ich opcje odpowiadają opisowi produktu eufy. Niezgodność: niektóre opcje mają nowe numery (np. tryb nocny, styl powiadomień), a ustawienia, których produkt nie ma, są usuwane - sprawdź swoje skrypty. Usunięto ustawienie \"Czas ważności pamięci podręcznej wartości\".",
+                "uk": "eufy-sdk 0.7: налаштування та їхні варіанти відповідають опису продукту eufy. Несумісно: деякі варіанти мають нові числа (наприклад, нічне бачення, стиль сповіщень), а налаштування, яких немає у продукту, видалено - перевірте скрипти. Налаштування \"Час життя кешу значень\" видалено.",
+                "zh-cn": "eufy-sdk 0.7：设置及其选项遵循 eufy 的产品描述。不兼容变更：部分选项使用新的数值（例如夜视、通知样式），产品不具备的设置会被移除，请检查您的脚本。已移除设置“数值缓存有效期”。"
+            },
             "0.9.0": {
                 "en": "New state info.unreachable (indicator.maintenance.unreach) per device; the livestream ports are declared in the used-resources registry; signal strength uses the role value.rssi; German documentation moved to doc/de",
                 "de": "Neuer Datenpunkt info.unreachable (indicator.maintenance.unreach) je Gerät; die Livestream-Ports werden in der Ressourcen-Registry gemeldet; Signalstärke mit der Rolle value.rssi; deutsche Dokumentation nach doc/de verschoben",
@@ -80,19 +93,6 @@
                 "pl": "Transmisja: active/url są ustawiane dopiero, gdy odtwarzacz faktycznie otrzymuje strumień kamery (naprawia „streams: unknown error” w kamerach na baterię), szybszy start, nowy stan livestream.error",
                 "uk": "Трансляція: active/url встановлюються лише тоді, коли плеєр справді отримує потік камери (виправляє «streams: unknown error» на камерах з батареєю), швидший запуск, новий стан livestream.error",
                 "zh-cn": "直播：仅在播放器真正收到摄像头视频流后才设置 active/url（修复电池摄像头出现的 \"streams: unknown error\"），启动更快，新增状态 livestream.error"
-            },
-            "0.4.1": {
-                "en": "Fixes for the ioBroker repository checker (timers, no process.env, README without installation commands); ffmpeg: configured path, else the bundled one",
-                "de": "Korrekturen für den ioBroker-Repochecker (Timer, kein process.env, README ohne Installationsbefehle); ffmpeg: konfigurierter Pfad, sonst das mitgelieferte",
-                "ru": "Исправления для проверки репозитория ioBroker (таймеры, без process.env, README без команд установки); ffmpeg: заданный путь, иначе встроенный",
-                "pt": "Correções para o verificador de repositório do ioBroker (temporizadores, sem process.env, README sem comandos de instalação); ffmpeg: caminho configurado, senão o incluído",
-                "nl": "Correcties voor de ioBroker-repositorycontrole (timers, geen process.env, README zonder installatiecommando's); ffmpeg: ingesteld pad, anders de meegeleverde",
-                "fr": "Corrections pour le vérificateur de dépôt ioBroker (minuteries, pas de process.env, README sans commandes d'installation) ; ffmpeg : chemin configuré, sinon celui fourni",
-                "it": "Correzioni per il controllo del repository ioBroker (timer, niente process.env, README senza comandi di installazione); ffmpeg: percorso configurato, altrimenti quello incluso",
-                "es": "Correcciones para el verificador de repositorio de ioBroker (temporizadores, sin process.env, README sin comandos de instalación); ffmpeg: ruta configurada o, si no, el incluido",
-                "pl": "Poprawki dla narzędzia sprawdzającego repozytorium ioBroker (timery, bez process.env, README bez poleceń instalacji); ffmpeg: skonfigurowana ścieżka, w przeciwnym razie dołączony",
-                "uk": "Виправлення для перевірки репозиторію ioBroker (таймери, без process.env, README без команд встановлення); ffmpeg: заданий шлях, інакше вбудований",
-                "zh-cn": "针对 ioBroker 仓库检查器的修复（定时器、不再使用 process.env、README 中不含安装命令）；ffmpeg：使用配置的路径，否则使用内置版本"
             }
         },
         "titleLang": {
@@ -183,7 +183,6 @@
         "countryCode": "DE",
         "openudid": "",
         "pollIntervalMin": 10,
-        "cacheTtlSec": 15,
         "eventResetSec": 30,
         "saveSnapshots": true,
         "ffmpegPath": "",

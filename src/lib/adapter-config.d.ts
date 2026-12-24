@@ -7,7 +7,6 @@ declare global {
             countryCode: string;
             openudid: string;
             pollIntervalMin: number;
-            cacheTtlSec: number;
             eventResetSec: number;
             saveSnapshots: boolean;
             ffmpegPath: string;

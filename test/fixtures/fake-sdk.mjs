@@ -7,6 +7,7 @@
 import { EventEmitter } from "node:events";
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import * as real from "@mega-yfue/eufy-sdk";
+import { thingDescription } from "./things.mjs";
 
 const LOG = process.env.FAKE_SDK_LOG;
 const record = (entry) => LOG && appendFileSync(LOG, `${JSON.stringify(entry)}\n`);
@@ -32,6 +33,8 @@ export class FileSessionStore {
 export class FileFcmStore extends FileSessionStore {}
 
 const SN = "T8420FAKE0001";
+/** A camera for which the cloud returned no product description: its manifest is incomplete. */
+const SN_UNDESCRIBED = "T8410FAKE0002";
 const CAPS = ["light", "battery", "lock", "arming", "camera", "ptz", "doorbell"];
 
 /** Annex-B H.264 file → access units (the test encodes it with AUD NAL units as separators). */
@@ -96,7 +99,9 @@ class FakeLive extends EventEmitter {
     }
 }
 
-function makeDevice(client) {
+function makeDevice(client, sn = SN) {
+    const model = sn.slice(0, 5);
+    const things = sn === SN ? thingDescription(model) : undefined;
     const modules = CAPS.map((c) => real.CAPABILITY_MODULES[c] ?? Object.values(real.CAPABILITY_MODULES).find((m) => m.capability === c));
     const params = new Set(modules.flatMap((m) => m.properties.flatMap((p) => [p.paramType, ...(p.readAliases?.map((a) => a.paramType) ?? [])])));
     const values = new Map([
@@ -106,7 +111,7 @@ function makeDevice(client) {
         ["armingMode", 1],
         ["locked", true],
     ]);
-    const ctx = { channel: 0, codec: "camera", paramIds: params, capabilities: new Set(CAPS), model: "T8420" };
+    const ctx = { channel: 0, codec: "camera", paramIds: params, capabilities: new Set(CAPS), model, serial: sn, things };
     const sink = {
         dispatch: async (cmd) => {
             record({ type: "command", cmd });
@@ -126,22 +131,22 @@ function makeDevice(client) {
     // The stored push thumbnail lives in the client's image cache, which this fake does not have.
     Object.defineProperty(bound.camera, "snapshotStored", { value: async () => Buffer.from([0xff, 0xd8, 0xff, 0xd9]) });
     const dev = {
-        sn: SN,
+        sn,
         describe: () => ({
-            sn: SN,
-            name: "Fake Garage",
-            model: "T8420",
-            modelName: "Floodlight Cam",
+            sn,
+            name: sn === SN ? "Fake Garage" : "Fake Indoor",
+            model,
+            modelName: model,
             codec: "camera",
-            source: "registry",
+            source: "category",
             bound: true,
             capabilities: CAPS,
-            details: real.describeCapabilities(bound),
+            details: real.describeCapabilities(bound, ctx),
         }),
         // test helper: change a value as if the device reported it
         _report(property, value) {
             values.set(property, value);
-            client.emit("propertyChanged", { deviceSn: SN, property, value });
+            client.emit("propertyChanged", { deviceSn: sn, property, value });
         },
     };
     for (const [k, v] of Object.entries(bound)) dev[k] = () => v;
@@ -165,13 +170,18 @@ export class EufyMega extends EventEmitter {
     async submitVerifyCode(code) {
         record({ type: "verifyCode", code });
         if (code !== "123456") return { status: "2fa", method: "email" };
-        this.opts.store.save({ ok: true });
+        // the real client keeps the product descriptions it fetched in the session
+        this.opts.store.save({ ok: true, things: [{ profile: { product_code: "T8420" } }] });
         return { status: "ok", session: {} };
     }
     async getDevices() {
-        return [{ sn: SN, name: "Fake Garage", model: "T8420", category: "eufy_security", stationSn: SN }];
+        return [
+            { sn: SN, name: "Fake Garage", model: "T8420", category: "eufy_security", stationSn: SN },
+            { sn: SN_UNDESCRIBED, name: "Fake Indoor", model: "T8410", category: "eufy_security", stationSn: SN_UNDESCRIBED },
+        ];
     }
     async getDevice(sn) {
+        if (sn === SN_UNDESCRIBED) return makeDevice(this, sn);
         if (sn !== SN) throw new Error("unknown");
         this.dev ??= makeDevice(this);
         setTimeout(() => {

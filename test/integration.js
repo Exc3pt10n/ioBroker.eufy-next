@@ -79,6 +79,13 @@ tests.integration(path.join(__dirname, ".."), {
                     common: { name: "obsolete", type: "boolean", role: "switch", read: false, write: true },
                     native: {},
                 });
+                // the same on a camera whose product description is missing: its manifest is incomplete, so this must stay
+                const UNDESCRIBED = "eufy-next.0.T8410FAKE0002";
+                await harness.objects.setObjectAsync(`${UNDESCRIBED}.camera.statusLed`, {
+                    type: "state",
+                    common: { name: "Status led", type: "boolean", role: "switch", read: true, write: true },
+                    native: {},
+                });
                 // test media for the fake camera: H.264 with AUD separators + 16 kHz mono AAC (ADTS)
                 const { execFileSync } = require("node:child_process");
                 const ffmpeg = require("ffmpeg-static");
@@ -120,10 +127,17 @@ tests.integration(path.join(__dirname, ".."), {
                 if (!devObj || devObj.type !== "device" || devObj.common.name !== "Fake Garage") {
                     throw new Error(`device object: ${JSON.stringify(devObj)}`);
                 }
-                if ((await st(`${P}.info.modelName`))?.val !== "Floodlight Cam") throw new Error("info.modelName");
+                if ((await st(`${P}.info.modelName`))?.val !== "T8420") throw new Error("info.modelName");
                 if ((await st(`${P}.info.unreachable`))?.val !== false) throw new Error("info.unreachable");
 
                 if (await harness.objects.getObjectAsync(`${P}.light.setObsolete`)) throw new Error("stale object kept");
+                if (!(await harness.objects.getObjectAsync(`${UNDESCRIBED}.info.model`))) throw new Error("undescribed camera missing");
+                if (!(await harness.objects.getObjectAsync(`${UNDESCRIBED}.camera.statusLed`))) {
+                    throw new Error("object removed although the product description is missing");
+                }
+                // settings that exist only through the product description
+                const led = await harness.objects.getObjectAsync(`${P}.camera.statusLed`);
+                if (!led?.common.write || led.common.role !== "switch") throw new Error(`camera.statusLed: ${JSON.stringify(led?.common)}`);
 
                 // reads with initial values, generated from the manifest
                 const spot = await harness.objects.getObjectAsync(`${P}.light.spotlightEnabled`);

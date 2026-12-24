@@ -9,7 +9,7 @@ der englischen [README](../../README.md).
 
 ## Verfügbarkeit
 
-Der Adapter wird über npm als `iobroker.eufy-next` verteilt und ist (noch) nicht im offiziellen ioBroker-Repository.
+Der Adapter steht im ioBroker-Repository „Beta (latest)“ und wird über npm als `iobroker.eufy-next` verteilt.
 Wer bisher aus GitHub installiert hat, installiert einmal neu aus npm; Einstellungen und Objekte bleiben erhalten.
 
 ## Einrichtung

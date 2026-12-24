@@ -17,6 +17,7 @@ import type {
     EufyDevice,
     EufyMega,
     LoginResult,
+    SessionStore,
 } from '@mega-yfue/eufy-sdk' with { 'resolution-mode': 'import' };
 import {
     type CapabilityDescriptorLike,
@@ -92,6 +93,9 @@ const SNAPSHOT_EVENTS = new Set([
 
 const RELOGIN_DEFAULT_MS = 5 * 60_000;
 
+/** How often a device without a product description is set up again before the adapter leaves it as it is. */
+const MAX_DESCRIBE_RETRIES = 3;
+
 class EufyNext extends utils.Adapter {
     private sdk?: Sdk;
     private eufy?: EufyMega;
@@ -100,6 +104,10 @@ class EufyNext extends utils.Adapter {
     private readonly createdObjects = new Set<string>();
     private readonly eventResetTimers = new Map<string, ioBroker.Timeout>();
     private reloginTimer?: ioBroker.Timeout;
+    private sessionStore?: SessionStore;
+    /** Devices set up without their product description, by serial, and how often they were set up again since. */
+    private readonly undescribed = new Map<string, number>();
+    private describeTimer?: ioBroker.Timeout;
     private excluded = new Set<string>();
     private loginInFlight = false;
     private devicesLoaded = false;
@@ -170,6 +178,9 @@ class EufyNext extends utils.Adapter {
         try {
             if (this.reloginTimer) {
                 this.clearTimeout(this.reloginTimer);
+            }
+            if (this.describeTimer) {
+                this.clearTimeout(this.describeTimer);
             }
             for (const t of this.eventResetTimers.values()) {
                 this.clearTimeout(t);
@@ -243,20 +254,25 @@ class EufyNext extends utils.Adapter {
         return openudid;
     }
 
+    /** How often the SDK re-reads the cloud device list. */
+    private pollMs(): number {
+        return clampNumber(this.config.pollIntervalMin, 1, 1440, 10) * 60_000;
+    }
+
     private createClient(sdk: Sdk): EufyMega {
         const dir = this.dataDir();
         const log = this.log;
         const verbose = !!this.config.sdkDebug;
         const ffmpegPath = this.ffmpeg();
+        this.sessionStore = new sdk.FileSessionStore(path.join(dir, 'session.json'));
         return new sdk.EufyMega({
             email: this.config.email.trim(),
             password: this.config.password,
             countryCode: (this.config.countryCode || 'DE').trim().toUpperCase(),
             openudid: this.openudid(),
-            store: new sdk.FileSessionStore(path.join(dir, 'session.json')),
+            store: this.sessionStore,
             pushStore: new sdk.FileFcmStore(path.join(dir, 'push.json')),
-            pollMs: clampNumber(this.config.pollIntervalMin, 1, 1440, 10) * 60_000,
-            cacheTtlMs: clampNumber(this.config.cacheTtlSec, 5, 3600, 15) * 1000,
+            pollMs: this.pollMs(),
             ...(ffmpegPath ? { ffmpegPath } : {}),
             logger: {
                 debug: (m: string, ...a: unknown[]) => log.debug(`[sdk] ${fmt(m, a)}`),
@@ -606,7 +622,7 @@ class EufyNext extends utils.Adapter {
         await this.setStateAsync('info.connection', true, true);
     }
 
-    private async syncDevice(d: EufyDevice): Promise<void> {
+    private async syncDevice(d: EufyDevice, initial = true): Promise<void> {
         if (!this.eufy || this.excluded.has(d.sn)) {
             return;
         }
@@ -620,11 +636,59 @@ class EufyNext extends utils.Adapter {
             properties: new Map(),
         };
         this.devices.set(d.sn, h);
-        await this.buildDeviceTree(h, true);
+        await this.buildDeviceTree(h, initial);
+        this.checkDescription(h);
         this.log.info(
             `Device ${h.manifest.name} (${h.manifest.modelName}${h.manifest.model ? `, ${h.manifest.model}` : ''}) ` +
                 `ready — capabilities: ${h.manifest.capabilities.join(', ') || 'none'}`,
         );
+    }
+
+    /**
+     * Whether the SDK holds the cloud's description of this product. Since SDK 0.7 most settings (night vision,
+     * status LED, microphone, …) exist only with it, so without it a manifest is incomplete, not smaller. The SDK
+     * keeps every description it has fetched in the session.
+     */
+    private hasDescription(h: DeviceHandle): boolean {
+        const raw = h.rec.raw as { device_new_pn?: string } | undefined;
+        const code = raw?.device_new_pn || h.rec.model;
+        const things = (this.sessionStore?.load()?.things ?? []) as { profile?: { product_code?: string } }[];
+        return things.some(t => t?.profile?.product_code === code);
+    }
+
+    /** Set a device without a product description up again after the SDK's next poll, which asks the cloud for it. */
+    private checkDescription(h: DeviceHandle): void {
+        if (this.hasDescription(h)) {
+            this.undescribed.delete(h.sn);
+            return;
+        }
+        const tries = this.undescribed.get(h.sn) ?? 0;
+        this.undescribed.set(h.sn, tries);
+        if (!tries) {
+            this.log.info(
+                `${h.manifest.name}: the eufy cloud returned no product description, so some settings may be missing. ` +
+                    'Existing objects are kept.',
+            );
+        }
+        if (tries >= MAX_DESCRIBE_RETRIES || this.describeTimer) {
+            return;
+        }
+        this.describeTimer = this.setTimeout(() => {
+            this.describeTimer = undefined;
+            this.bg(this.retryUndescribed());
+        }, this.pollMs() + 60_000);
+    }
+
+    private async retryUndescribed(): Promise<void> {
+        for (const [sn, tries] of [...this.undescribed]) {
+            const h = this.devices.get(sn);
+            if (!h) {
+                this.undescribed.delete(sn);
+            } else if (tries < MAX_DESCRIBE_RETRIES) {
+                this.undescribed.set(sn, tries + 1);
+                await this.syncDevice(h.rec, false);
+            }
+        }
     }
 
     private async buildDeviceTree(h: DeviceHandle, initial = false): Promise<void> {
@@ -761,6 +825,9 @@ class EufyNext extends utils.Adapter {
     private async removeStaleObjects(h: DeviceHandle): Promise<void> {
         if (!h.manifest.bound || !h.manifest.details.length) {
             return; // an unbound/empty manifest says "ask again later", not "this device has nothing"
+        }
+        if (!this.hasDescription(h)) {
+            return; // incomplete manifest: what it lacks may be back with the description
         }
         const prefix = `${this.namespace}.${h.oid}.`;
         let objs: Record<string, ioBroker.Object>;

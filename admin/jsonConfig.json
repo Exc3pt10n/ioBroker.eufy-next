@@ -410,17 +410,6 @@
                     "lg": 3,
                     "xl": 3
                 },
-                "cacheTtlSec": {
-                    "type": "number",
-                    "label": "Value cache TTL (seconds)",
-                    "min": 5,
-                    "max": 3600,
-                    "xs": 12,
-                    "sm": 6,
-                    "md": 4,
-                    "lg": 3,
-                    "xl": 3
-                },
                 "eventResetSec": {
                     "type": "number",
                     "label": "Reset event states after (seconds, 0 = never)",
