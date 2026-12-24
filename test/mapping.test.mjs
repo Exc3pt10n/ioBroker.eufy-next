@@ -1,40 +1,52 @@
 // Unit tests for the manifest → ioBroker mapping. The fixture is generated LIVE from the installed SDK:
-// a synthetic device bound with every capability and every param, so each read and action the SDK can
-// describe is run through the mapping — a new SDK capability is covered without touching this file.
+// a synthetic device bound with every capability and every param, once per product of the SDK's catalog, so each read
+// and action the SDK can describe is run through the mapping — a new SDK capability is covered without touching this file.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { products, thingDescription } from "./fixtures/things.mjs";
 
 const require = createRequire(import.meta.url);
 const m = require("../build/lib/mapping.js");
 const sdk = await import("@mega-yfue/eufy-sdk");
 
-function describeEverything() {
-    const modules = Object.values(sdk.CAPABILITY_MODULES);
-    const params = new Set(
-        modules.flatMap((mod) => mod.properties.flatMap((p) => [p.paramType, ...(p.readAliases?.map((a) => a.paramType) ?? [])])),
-    );
-    const ctx = { channel: 0, codec: "camera", paramIds: params, capabilities: new Set(modules.map((x) => x.capability)) };
+const modules = Object.values(sdk.CAPABILITY_MODULES);
+const params = new Set(
+    modules.flatMap((mod) => mod.properties.flatMap((p) => [p.paramType, ...(p.readAliases?.map((a) => a.paramType) ?? [])])),
+);
+
+function describeEverything(product) {
+    const ctx = {
+        channel: 0,
+        codec: "camera",
+        paramIds: params,
+        capabilities: new Set(modules.map((x) => x.capability)),
+        ...(product ? { model: product, things: thingDescription(product) } : {}),
+    };
     const bound = sdk.buildActions(
         modules.filter((x) => x.actions || x.members).map((x) => x.capability),
         { ctx, sink: { dispatch: async () => undefined }, read: () => undefined },
     );
-    return sdk.describeCapabilities(bound);
+    return sdk.describeCapabilities(bound, ctx);
 }
 
-const details = describeEverything();
+/** Without a product description, and as every product of the SDK's catalog: choices and labels differ per product. */
+const byProduct = new Map([undefined, ...products].map((p) => [p ?? "no description", describeEverything(p)]));
+const details = byProduct.get("no description");
+const everything = [...byProduct].flatMap(([product, caps]) => caps.map((cap) => ({ ...cap, product })));
 const TYPES = new Set(["boolean", "number", "string", "mixed", "json", "object", "array", "file"]);
 
 test("SDK fixture is non-trivial", () => {
+    assert.ok(products.length > 100);
     assert.ok(details.length > 10);
     assert.ok(details.flatMap((d) => d.reads).length > 50);
 });
 
 test("every SDK read maps to a valid ioBroker state", () => {
-    for (const cap of details) {
+    for (const cap of everything) {
         for (const r of cap.reads) {
             const { common, codec } = m.readCommon(r);
-            const where = `${cap.accessor}.${r.accessor} (${r.type}/${r.kind})`;
+            const where = `${cap.product}: ${cap.accessor}.${r.accessor} (${r.type}/${r.kind})`;
             assert.ok(TYPES.has(common.type), `${where}: type ${common.type}`);
             assert.ok(common.role && typeof common.role === "string", `${where}: role`);
             assert.equal(common.read, true, where);
@@ -42,6 +54,10 @@ test("every SDK read maps to a valid ioBroker state", () => {
             if (common.type === "boolean") assert.equal(common.states, undefined, `${where}: boolean with states`);
             if (r.kind === "timestamp") assert.equal(codec, "timestamp", where);
             if (r.kind === "percent") assert.equal(common.unit, "%", where);
+            for (const v of r.values ?? []) {
+                assert.equal(typeof v, common.type, `${where}: choice ${v}`);
+                assert.ok(common.states && String(v) in common.states, `${where}: choice ${v} without a label`);
+            }
             if (common.states && common.type === "number") {
                 for (const k of Object.keys(common.states)) assert.ok(!Number.isNaN(Number(k)), `${where}: state key ${k}`);
             }
@@ -51,10 +67,10 @@ test("every SDK read maps to a valid ioBroker state", () => {
 });
 
 test("every SDK action gets a plan; stateful single-arg actions bind to their read", () => {
-    for (const cap of details) {
+    for (const cap of everything) {
         for (const a of cap.actions) {
             const p = m.planAction(cap, a);
-            const where = `${cap.accessor}.${a.name}`;
+            const where = `${cap.product}: ${cap.accessor}.${a.name}`;
             if (!a.args) {
                 assert.equal(p.kind, "skip", where);
                 continue;
@@ -104,17 +120,17 @@ function checkRole(where, c) {
 }
 
 test('every generated state satisfies the role / attribute rules', () => {
-    for (const cap of details) {
+    for (const cap of everything) {
         for (const r of cap.reads) {
             const { common } = m.readCommon(r);
             // a read bound to a stateful action becomes writable in the adapter: check both forms
-            checkRole(`${cap.accessor}.${r.accessor}`, common);
-            checkRole(`${cap.accessor}.${r.accessor} (writable)`, m.readCommon({ ...r, writable: true }).common);
+            checkRole(`${cap.product}: ${cap.accessor}.${r.accessor}`, common);
+            checkRole(`${cap.product}: ${cap.accessor}.${r.accessor} (writable)`, m.readCommon({ ...r, writable: true }).common);
         }
         for (const a of cap.actions) {
             const p = m.planAction(cap, a);
             if (p.common) {
-                checkRole(`${cap.accessor}.${a.name}`, p.common);
+                checkRole(`${cap.product}: ${cap.accessor}.${a.name}`, p.common);
             }
         }
     }
@@ -131,6 +147,13 @@ test("light: spotlightEnabled is a switch driven by light.setEnabled, brightness
     const { common } = m.readCommon(brightness);
     assert.equal(common.type, "number");
     assert.equal(common.unit, "%");
+});
+
+test("a product's own choices reach the state (night vision of a T8142)", () => {
+    const camera = byProduct.get("T8142").find((d) => d.accessor === "camera");
+    const { common } = m.readCommon(camera.reads.find((r) => r.accessor === "nightVision"));
+    assert.equal(common.type, "number");
+    assert.deepEqual(common.states, { 100: "Off", 102: "Infrared", 103: "Spotlights" });
 });
 
 test("signal strength reads get value.rssi", () => {

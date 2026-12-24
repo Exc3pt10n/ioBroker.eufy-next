@@ -43,7 +43,6 @@
     "Options": "Optionen",
     "Cloud poll interval (minutes)": "Cloud-Abfrageintervall (Minuten)",
     "Realtime events arrive via push/MQTT/P2P anyway; the poll catches values that are only reported to the cloud.": "Echtzeit-Ereignisse kommen ohnehin per Push/MQTT/P2P; die Abfrage holt Werte, die nur an die Cloud gemeldet werden.",
-    "Value cache TTL (seconds)": "Werte-Cache-Dauer (Sekunden)",
     "Reset event states after (seconds, 0 = never)": "Ereignis-Datenpunkte zurücksetzen nach (Sekunden, 0 = nie)",
     "Save camera thumbnail on motion/person/doorbell events": "Kamera-Vorschaubild bei Bewegung/Person/Klingel speichern",
     "Also provide the snapshot as data URL (snapshot.dataUrl, for vis image/HTML widgets)": "Snapshot zusätzlich als Data-URL bereitstellen (snapshot.dataUrl, für vis-Bild-/HTML-Widgets)",

@@ -43,7 +43,6 @@
     "Options": "选项",
     "Cloud poll interval (minutes)": "云端轮询间隔（分钟）",
     "Realtime events arrive via push/MQTT/P2P anyway; the poll catches values that are only reported to the cloud.": "实时事件本来就会通过 push/MQTT/P2P 到达；轮询用于获取仅上报到云端的数值。",
-    "Value cache TTL (seconds)": "数值缓存有效期（秒）",
     "Reset event states after (seconds, 0 = never)": "事件状态重置时间（秒，0 = 从不）",
     "Save camera thumbnail on motion/person/doorbell events": "在移动 / 人员 / 门铃事件时保存摄像头缩略图",
     "Also provide the snapshot as data URL (snapshot.dataUrl, for vis image/HTML widgets)": "同时以 data URL 提供快照（snapshot.dataUrl，用于 vis 图片 / HTML 组件）",

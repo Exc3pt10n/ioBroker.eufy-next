@@ -43,7 +43,6 @@
     "Options": "Параметри",
     "Cloud poll interval (minutes)": "Інтервал опитування хмари (хвилини)",
     "Realtime events arrive via push/MQTT/P2P anyway; the poll catches values that are only reported to the cloud.": "Події в реальному часі й так надходять через push/MQTT/P2P; опитування отримує значення, які передаються лише до хмари.",
-    "Value cache TTL (seconds)": "Час життя кешу значень (секунди)",
     "Reset event states after (seconds, 0 = never)": "Скидати стани подій через (секунди, 0 = ніколи)",
     "Save camera thumbnail on motion/person/doorbell events": "Зберігати мініатюру камери при подіях руху/людини/дзвінка",
     "Also provide the snapshot as data URL (snapshot.dataUrl, for vis image/HTML widgets)": "Також надавати знімок як data URL (snapshot.dataUrl, для віджетів зображень/HTML у vis)",
