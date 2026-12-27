@@ -191,10 +191,10 @@ tests.integration(path.join(__dirname, ".."), {
                 await harness.states.setStateAsync(`${P}.station.reboot`, { val: true, ack: false });
                 await waitFor(() => sent().some((e) => e.type === "reboot" && e.sn === "T8420FAKE0001"), "reboot call");
 
-                // PTZ presets through the SDK's real preset sub-API (6032 = goto preset)
+                // PTZ presets through the SDK's real preset sub-API (6035 = go to preset; 6032 saves one)
                 const before = sent().length;
                 await harness.states.setStateAsync(`${P}.ptz.presetGoto`, { val: 2, ack: false });
-                await waitFor(() => sent().slice(before).some((e) => e.type === "command" && e.cmd.param === 6032 && e.cmd.data.value === 2), "preset goto command");
+                await waitFor(() => sent().slice(before).some((e) => e.type === "command" && e.cmd.param === 6035 && e.cmd.data.value === 2), "preset goto command");
                 if (await harness.objects.getObjectAsync(`${P}.ptz.presets`)) throw new Error("ptz.presets without a list() API");
                 if (!(await harness.objects.getObjectAsync(`${P}.doorbell.quickResponse`))) throw new Error("doorbell.quickResponse missing");
 
