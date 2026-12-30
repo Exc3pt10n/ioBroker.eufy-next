@@ -189,6 +189,7 @@ Developer information: [DEVELOPMENT.md](DEVELOPMENT.md).
   page and RTSP are not reachable after that until the next start
 - (Exc3pt10n) New setting *Path to go2rtc* for an own binary. The bundled go2rtc 1.9.4 cannot take a still from an
   H.265 stream, 1.11.0 can
+- (Exc3pt10n) Security: dependency `node-forge` 1.7.0 (npm audit)
 
 ### 0.11.0 (2026-12-27)
 
