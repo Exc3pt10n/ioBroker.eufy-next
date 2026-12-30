@@ -284,7 +284,7 @@ Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 
 MIT License, see [LICENSE](LICENSE).
 
-Copyright (c) 2026 Exc3pt10n <kontakt@jansesoft.de>
+Copyright (c) 2026-2027 Exc3pt10n <kontakt@jansesoft.de>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
 documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
