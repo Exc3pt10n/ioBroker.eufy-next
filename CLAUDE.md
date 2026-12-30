@@ -19,7 +19,7 @@ The adapter is TypeScript, compiled to CommonJS (`build/`), and loads the SDK wi
 - SDK 0.5.x describes a write as `stateful` (with `reflects`) only when the device reports the value; otherwise as
   `momentary` without `reflects` (blind write, e.g. `camera.setImageFlipped` on a T8142). The adapter creates a
   command state for it — this is intended, do not "fix" it.
-- `src/lib/livestream.ts`: go2rtc (go2rtc-static) as player server, ffmpeg pushes `camera.live()` into it via RTSP.
+- `src/lib/livestream.ts`: go2rtc as player server, ffmpeg pushes `camera.live()` into it via RTSP.
   go2rtc only accepts a push for streams configured at its start (`register()` beforehand, otherwise a restart).
   Video is copied; audio is always encoded to AAC because the RTSP muxer needs the AAC config in its header, which a
   raw ADTS stream only reveals later. The raw ffmpeg input uses wall-clock timestamps and therefore needs frames in
@@ -38,7 +38,9 @@ The adapter is TypeScript, compiled to CommonJS (`build/`), and loads the SDK wi
   with Chromium (playwright) showed `currentTime` stuck at 0 without the fill.
   A start the camera did not deliver for (`retryable` in `onEnded`) is repeated once; `liveStarts` holds starts without
   a session yet, so a stop can cancel them. go2rtc ends after 60 s without a stream (`watchGo2rtcIdle`, issue #21).
-  go2rtc is `go2rtcPath`, else `go2rtc-static`, whose last version is 1.9.4 (HTTP 500 for `frame.jpeg` of H.265).
+- `src/lib/go2rtc-binary.ts`: go2rtc is `go2rtcPath`, else the release pinned in `src/lib/go2rtc-release.ts` (version
+  and SHA-256 per platform, generated), downloaded from GitHub into `<instance data>/go2rtc/`. Without a connection an
+  older release that is already there is used. The npm package `go2rtc-static` ends at 1.9.4 — do not go back to it.
 - `src/lib/snapshot.ts`: event thumbnails. The SDK tries a 404 again until about 6 s after the push and keeps the picture
   of the previous event meanwhile, so the adapter compares the buffer (`isOld`) and later downloads the address itself.
 - Every device has `info.available` (`indicator.reachable`) and the inverted `info.unreachable`
@@ -60,7 +62,8 @@ The adapter is TypeScript, compiled to CommonJS (`build/`), and loads the SDK wi
 ## Tests
 
 - `npm test` = unit tests (`test/mapping.test.mjs` over all capabilities of the installed SDK,
-  `test/livestream.test.mjs`, `test/snapshot.test.mjs`) + package test.
+  `test/livestream.test.mjs`, `test/snapshot.test.mjs`,
+  `test/go2rtc-binary.test.mjs`) + package test.
 - `npm run test:integration`: real js-controller; the second suite replaces the SDK via a module hook with
   `test/fixtures/fake-sdk.mjs` (fake cloud, real SDK capability objects; the fake camera plays H.264/AAC created with
   ffmpeg-static as a livestream, go2rtc and ffmpeg run for real). Needs Node.js 24.
@@ -80,6 +83,14 @@ Update each time:
 - `README.md`: section `### X.Y.Z (YYYY-MM-DD)` at the top of the changelog, entries **in English** as
   `- (Exc3pt10n) …`. The README must be English only (ioBroker repository checker); the German description is
   `doc/de/README.md` and is updated with new features. Older changelog entries may move to `CHANGELOG_OLD.md`.
+
+### go2rtc: always the newest release
+
+**Every pull request and every release ships the newest go2rtc release.** Run `npm run update-go2rtc` in every pull
+request; when it changes `src/lib/go2rtc-release.ts`, run the integration test and name the new go2rtc version in the
+changelog. The CI job `go2rtc-version` (`node scripts/update-go2rtc.mjs --check`) fails on a pull request, and in the
+weekly run, while an older one is pinned. The adapter never picks a version by itself: only a release whose checksum is
+in the repository and that passed the tests is started.
 
 ### Release
 

@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const L = require("../build/lib/livestream.js");
 
-const opts = { binary: "go2rtc", ffmpeg: "/usr/bin/ffmpeg", apiPort: 1984, rtspPort: 8554, webrtcPort: 8555, hostname: "10.0.0.5" };
+const opts = { binary: async () => "go2rtc", ffmpeg: "/usr/bin/ffmpeg", apiPort: 1984, rtspPort: 8554, webrtcPort: 8555, hostname: "10.0.0.5" };
 
 test("go2rtc config declares every stream (a push is only accepted for a configured stream)", () => {
     const c = L.go2rtcConfig(opts, ["CAM1", "CAM2"]);
@@ -186,7 +186,7 @@ test("a start may be repeated when the camera did not deliver, not after a stop"
 });
 
 test("a go2rtc binary that cannot be started is reported at once", async () => {
-    const s = new L.Go2rtcServer({ ...opts, binary: "/nonexistent/go2rtc" }, { debug() {}, info() {}, warn() {} });
+    const s = new L.Go2rtcServer({ ...opts, binary: async () => "/nonexistent/go2rtc" }, { debug() {}, info() {}, warn() {} });
     await assert.rejects(s.ensure("CAM1"), /go2rtc failed to start: .*ENOENT/);
     assert.equal(s.running, false);
 });

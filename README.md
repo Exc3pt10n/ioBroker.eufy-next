@@ -84,7 +84,7 @@ Cameras that can stream get a `livestream` channel:
 | `livestream.active` | `indicator`    | Stream is playable: `true` only once the player server has the camera's data |
 | `livestream.error`  | `text`         | Why the last start failed (e.g. no video from the camera); empty after a good start |
 
-The adapter bundles [go2rtc](https://github.com/AlexxIT/go2rtc) as player server and pushes the camera's video
+The adapter uses [go2rtc](https://github.com/AlexxIT/go2rtc) as player server and pushes the camera's video
 (copied, never re-encoded) and sound (as AAC) into it with ffmpeg. go2rtc starts with the first stream and
 stops one minute after the last one. The player page plays via MSE/HLS (with sound) or WebRTC.
 
@@ -100,8 +100,9 @@ stops one minute after the last one. The player page plays via MSE/HLS (with sou
 - Sound: battery cameras send their sound in bursts. Browser players only play while picture and sound both have
   data, so the adapter fills the pauses with silence. Turn off *Livestream with sound* for video only.
 - ffmpeg: the configured path, else the bundled `ffmpeg-static`.
-- go2rtc: the configured path, else the bundled `go2rtc-static` (1.9.4). That version cannot take a still from an H.265
-  stream (e.g. eufyCam S4); go2rtc 1.11.0 can. Set the path of a newer binary in the options and restart the instance.
+- go2rtc: the configured path, else the release that belongs to the adapter version. The adapter downloads it once from
+  go2rtc's GitHub releases, checks its checksum and keeps it in the instance data directory. Without access to GitHub,
+  set the path of your own go2rtc in the options.
 
 ### Station, PTZ presets, quick responses
 
@@ -139,8 +140,8 @@ also uses the player port + 1 on 127.0.0.1 internally.
 - **Node.js ≥ 24.5.0** (required by the eufy-sdk; older versions log a warning and encrypted camera video may fail)
 - js-controller ≥ 6.0.11, admin ≥ 7.6.20
 - For snapshots from a running camera and for the livestream the adapter needs `ffmpeg` (remuxes the camera's video
-  and encodes its sound) and [go2rtc](https://github.com/AlexxIT/go2rtc) (player server). Both are installed as npm
-  dependencies (`ffmpeg-static`, `go2rtc-static`, which download the binary for your platform during installation).
+  and encodes its sound) and [go2rtc](https://github.com/AlexxIT/go2rtc) (player server). ffmpeg is installed as npm
+  dependency (`ffmpeg-static`), go2rtc is downloaded from GitHub when the adapter first needs it.
   A different ffmpeg or go2rtc can be set in the options.
 
 ## Configuration
@@ -164,7 +165,7 @@ The session is stored in the instance data directory, so later restarts log in w
 | Save camera thumbnail  | Store the latest event thumbnail as a file                                  |
 | Snapshot as data URL   | Additionally put the snapshot into `snapshot.dataUrl` for vis image/HTML widgets |
 | ffmpeg path            | Optional; default is the bundled ffmpeg                                     |
-| go2rtc path            | Optional; default is the bundled go2rtc                                     |
+| go2rtc path            | Optional; default is the release the adapter downloads                      |
 | Ignore devices         | Serial numbers to skip                                                      |
 | Client identity        | Leave empty; a stable random identity is generated per instance             |
 | Verbose SDK logging    | Show SDK info/warnings in the ioBroker log (debug level always contains them) |
@@ -177,6 +178,14 @@ Developer information: [DEVELOPMENT.md](DEVELOPMENT.md).
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### 0.13.0 (2026-12-30)
+
+- (Exc3pt10n) go2rtc 1.11.0 instead of 1.9.4: the still from an H.265 livestream (e.g. eufyCam S4) works, and the player
+  page is newer
+- (Exc3pt10n) The adapter downloads go2rtc itself from its GitHub releases (once, with a fixed checksum) and keeps it in
+  the instance data directory. The npm package `go2rtc-static`, which ends at 1.9.4, is no longer used. The host needs
+  access to github.com for this; otherwise set *Path to go2rtc*
 
 ### 0.12.0 (2026-12-30)
 

@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "eufy-next",
-        "version": "0.12.0",
+        "version": "0.13.0",
         "news": {
+            "0.13.0": {
+                "en": "go2rtc 1.11.0 instead of 1.9.4: the still from an H.265 livestream works. The adapter now downloads go2rtc itself from GitHub (fixed version, checksum verified); without access to github.com set the path to an own go2rtc.",
+                "de": "go2rtc 1.11.0 statt 1.9.4: Das Standbild aus einem H.265-Livestream funktioniert. Der Adapter lädt go2rtc jetzt selbst von GitHub (feste Version, geprüfte Prüfsumme); ohne Zugriff auf github.com den Pfad zu einem eigenen go2rtc angeben.",
+                "ru": "go2rtc 1.11.0 вместо 1.9.4: работает снимок из трансляции H.265. Теперь адаптер сам загружает go2rtc с GitHub (фиксированная версия, контрольная сумма проверяется); без доступа к github.com укажите путь к собственному go2rtc.",
+                "pt": "go2rtc 1.11.0 em vez de 1.9.4: a imagem fixa de uma transmissão H.265 funciona. O adaptador transfere agora o go2rtc do GitHub (versão fixa, soma de verificação confirmada); sem acesso a github.com, indique o caminho para um go2rtc próprio.",
+                "nl": "go2rtc 1.11.0 in plaats van 1.9.4: het stilstaande beeld uit een H.265-livestream werkt. De adapter downloadt go2rtc nu zelf van GitHub (vaste versie, gecontroleerde checksum); stel zonder toegang tot github.com het pad naar een eigen go2rtc in.",
+                "fr": "go2rtc 1.11.0 au lieu de 1.9.4 : l'image fixe d'une diffusion H.265 fonctionne. L'adaptateur télécharge désormais go2rtc depuis GitHub (version fixe, somme de contrôle vérifiée) ; sans accès à github.com, indiquez le chemin vers un go2rtc personnel.",
+                "it": "go2rtc 1.11.0 invece di 1.9.4: il fermo immagine da una diretta H.265 funziona. L'adattatore scarica ora go2rtc da GitHub (versione fissa, checksum verificato); senza accesso a github.com indicare il percorso di un go2rtc proprio.",
+                "es": "go2rtc 1.11.0 en lugar de 1.9.4: la imagen fija de una transmisión H.265 funciona. El adaptador descarga ahora go2rtc de GitHub (versión fija, suma de comprobación verificada); sin acceso a github.com, indique la ruta a un go2rtc propio.",
+                "pl": "go2rtc 1.11.0 zamiast 1.9.4: działa zdjęcie z transmisji H.265. Adapter sam pobiera teraz go2rtc z GitHuba (stała wersja, sprawdzana suma kontrolna); bez dostępu do github.com należy podać ścieżkę do własnego go2rtc.",
+                "uk": "go2rtc 1.11.0 замість 1.9.4: працює знімок із трансляції H.265. Тепер адаптер сам завантажує go2rtc з GitHub (фіксована версія, контрольна сума перевіряється); без доступу до github.com вкажіть шлях до власного go2rtc.",
+                "zh-cn": "go2rtc 1.11.0 取代 1.9.4：H.265 直播的静态图可用。适配器现在自行从 GitHub 下载 go2rtc（固定版本，校验校验和）；无法访问 github.com 时，请设置自定义 go2rtc 的路径。"
+            },
             "0.12.0": {
                 "en": "A livestream start the camera does not answer is tried once more. Event thumbnails that eufy publishes late are fetched later. go2rtc stops one minute after the last livestream. New setting: path to an own go2rtc.",
                 "de": "Ein Livestream-Start, auf den die Kamera nicht antwortet, wird einmal wiederholt. Vorschaubilder, die eufy verspätet bereitstellt, werden später geholt. go2rtc endet eine Minute nach dem letzten Livestream. Neue Einstellung: Pfad zu einem eigenen go2rtc.",
@@ -80,19 +93,6 @@
                 "pl": "Poprawka: \"refreshLive\" znowu zapisuje zdjęcie na żywo (SDK zwraca je razem z rozmiarem); migawka bez obrazu jest zapisywana w logu.",
                 "uk": "Виправлено: \"refreshLive\" знову зберігає живий знімок (SDK повертає його разом із розміром); знімок без зображення записується в журнал.",
                 "zh-cn": "修复：\"refreshLive\" 再次保存实时快照（SDK 返回时附带尺寸）；没有图像的快照会记录到日志。"
-            },
-            "0.7.0": {
-                "en": "Uses eufy-sdk 0.6: new link.lastSeen/rssi, PTZ motion tracking and 360° pan, lights switched via light.spotlightEnabled. Breaking: sensor lastSeen/rssi move to link.*, locks no longer get battery.level, co and smartDrop are gone; obsolete objects are removed.",
-                "de": "Nutzt eufy-sdk 0.6: neu link.lastSeen/rssi, PTZ-Bewegungsverfolgung und 360°-Schwenk, Licht wird über light.spotlightEnabled geschaltet. Breaking: lastSeen/rssi der Sensoren wandern nach link.*, Schlösser haben kein battery.level mehr, co und smartDrop entfallen; veraltete Objekte werden entfernt.",
-                "ru": "Используется eufy-sdk 0.6: новые link.lastSeen/rssi, слежение за движением и панорама 360° для PTZ, свет включается через light.spotlightEnabled. Несовместимо: lastSeen/rssi датчиков перенесены в link.*, у замков больше нет battery.level, co и smartDrop удалены; устаревшие объекты удаляются.",
-                "pt": "Usa eufy-sdk 0.6: novos link.lastSeen/rssi, rastreamento de movimento e rotação de 360° em PTZ, luzes ligadas via light.spotlightEnabled. Incompatível: lastSeen/rssi dos sensores passam para link.*, fechaduras deixam de ter battery.level, co e smartDrop foram removidos; objetos obsoletos são excluídos.",
-                "nl": "Gebruikt eufy-sdk 0.6: nieuw link.lastSeen/rssi, PTZ-bewegingsvolging en 360°-draai, lampen via light.spotlightEnabled. Breaking: lastSeen/rssi van sensoren verhuizen naar link.*, sloten krijgen geen battery.level meer, co en smartDrop vervallen; verouderde objecten worden verwijderd.",
-                "fr": "Utilise eufy-sdk 0.6 : nouveaux link.lastSeen/rssi, suivi de mouvement et rotation 360° PTZ, lumières commandées via light.spotlightEnabled. Rupture : lastSeen/rssi des capteurs passent sous link.*, les serrures n'ont plus battery.level, co et smartDrop disparaissent ; les objets obsolètes sont supprimés.",
-                "it": "Usa eufy-sdk 0.6: nuovi link.lastSeen/rssi, tracciamento del movimento e rotazione a 360° PTZ, luci comandate tramite light.spotlightEnabled. Incompatibile: lastSeen/rssi dei sensori passano a link.*, le serrature non hanno più battery.level, co e smartDrop rimossi; gli oggetti obsoleti vengono eliminati.",
-                "es": "Usa eufy-sdk 0.6: nuevos link.lastSeen/rssi, seguimiento de movimiento y giro de 360° en PTZ, luces mediante light.spotlightEnabled. Incompatible: lastSeen/rssi de los sensores pasan a link.*, las cerraduras ya no tienen battery.level, co y smartDrop se eliminan; los objetos obsoletos se borran.",
-                "pl": "Używa eufy-sdk 0.6: nowe link.lastSeen/rssi, śledzenie ruchu i obrót 360° PTZ, światła przez light.spotlightEnabled. Zmiana niezgodna: lastSeen/rssi czujników przeniesione do link.*, zamki nie mają już battery.level, co i smartDrop usunięte; przestarzałe obiekty są usuwane.",
-                "uk": "Використовує eufy-sdk 0.6: нові link.lastSeen/rssi, стеження за рухом і поворот на 360° для PTZ, світло вмикається через light.spotlightEnabled. Несумісно: lastSeen/rssi датчиків перенесено до link.*, замки більше не мають battery.level, co і smartDrop видалено; застарілі об’єкти видаляються.",
-                "zh-cn": "使用 eufy-sdk 0.6：新增 link.lastSeen/rssi、PTZ 运动跟踪和 360° 旋转，灯光通过 light.spotlightEnabled 控制。不兼容变更：传感器的 lastSeen/rssi 移至 link.*，门锁不再有 battery.level，co 和 smartDrop 已移除；过时对象将被删除。"
             }
         },
         "titleLang": {

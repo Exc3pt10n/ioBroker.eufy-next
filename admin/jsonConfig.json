@@ -208,7 +208,7 @@
                 "liveInfo": {
                     "type": "staticText",
                     "xs": 12,
-                    "text": "Pressing <serial>.livestream.start pulls the camera's stream through ffmpeg into a go2rtc player (bundled). livestream.url then holds the player page (MSE/HLS/WebRTC, with sound). The stream stops after the maximum duration — battery cameras drain while streaming.",
+                    "text": "Pressing <serial>.livestream.start pulls the camera's stream through ffmpeg into a go2rtc player. livestream.url then holds the player page (MSE/HLS/WebRTC, with sound). The stream stops after the maximum duration — battery cameras drain while streaming.",
                     "sm": 12,
                     "md": 12,
                     "lg": 12,
@@ -454,7 +454,7 @@
                 },
                 "go2rtcPath": {
                     "type": "text",
-                    "label": "Path to go2rtc (optional; default: the bundled go2rtc)",
+                    "label": "Path to go2rtc (optional; default: downloaded by the adapter)",
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,
