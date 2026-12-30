@@ -85,11 +85,12 @@ Cameras that can stream get a `livestream` channel:
 | `livestream.error`  | `text`         | Why the last start failed (e.g. no video from the camera); empty after a good start |
 
 The adapter bundles [go2rtc](https://github.com/AlexxIT/go2rtc) as player server and pushes the camera's video
-(copied, never re-encoded) and sound (as AAC) into it with ffmpeg. go2rtc starts with the first stream. The player
-page plays via MSE/HLS (with sound) or WebRTC.
+(copied, never re-encoded) and sound (as AAC) into it with ffmpeg. go2rtc starts with the first stream and
+stops one minute after the last one. The player page plays via MSE/HLS (with sound) or WebRTC.
 
 - **Maximum duration** (default 120 s, tab *Livestream*): the stream ends on its own. Battery cameras drain while
   streaming, so keep it short; there is no automatic restart.
+- A start the camera does not answer is tried once more before `livestream.error` is set.
 - **Hostname**: the address put into the URLs. Empty = the host's first network address; set it if the player is
   opened from another device and that address is wrong.
 - **Ports**: player/API 1984, RTSP 8554, WebRTC 8555 (TCP/UDP). The player port has **no login** — keep it in
@@ -99,6 +100,8 @@ page plays via MSE/HLS (with sound) or WebRTC.
 - Sound: battery cameras send their sound in bursts. Browser players only play while picture and sound both have
   data, so the adapter fills the pauses with silence. Turn off *Livestream with sound* for video only.
 - ffmpeg: the configured path, else the bundled `ffmpeg-static`.
+- go2rtc: the configured path, else the bundled `go2rtc-static` (1.9.4). That version cannot take a still from an H.265
+  stream (e.g. eufyCam S4); go2rtc 1.11.0 can. Set the path of a newer binary in the options and restart the instance.
 
 ### Station, PTZ presets, quick responses
 
@@ -138,7 +141,7 @@ also uses the player port + 1 on 127.0.0.1 internally.
 - For snapshots from a running camera and for the livestream the adapter needs `ffmpeg` (remuxes the camera's video
   and encodes its sound) and [go2rtc](https://github.com/AlexxIT/go2rtc) (player server). Both are installed as npm
   dependencies (`ffmpeg-static`, `go2rtc-static`, which download the binary for your platform during installation).
-  A different ffmpeg can be set in the options.
+  A different ffmpeg or go2rtc can be set in the options.
 
 ## Configuration
 
@@ -161,6 +164,7 @@ The session is stored in the instance data directory, so later restarts log in w
 | Save camera thumbnail  | Store the latest event thumbnail as a file                                  |
 | Snapshot as data URL   | Additionally put the snapshot into `snapshot.dataUrl` for vis image/HTML widgets |
 | ffmpeg path            | Optional; default is the bundled ffmpeg                                     |
+| go2rtc path            | Optional; default is the bundled go2rtc                                     |
 | Ignore devices         | Serial numbers to skip                                                      |
 | Client identity        | Leave empty; a stable random identity is generated per instance             |
 | Verbose SDK logging    | Show SDK info/warnings in the ioBroker log (debug level always contains them) |
@@ -173,6 +177,18 @@ Developer information: [DEVELOPMENT.md](DEVELOPMENT.md).
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### 0.12.0 (2026-12-30)
+
+- (Exc3pt10n) Livestream: a start the camera does not answer is tried once more; `livestream.error` is only set when
+  the second attempt fails as well
+- (Exc3pt10n) Event thumbnails that eufy publishes late are fetched up to a minute after the event (e.g. the doorbell
+  T8210 answered with HTTP 404 at first), and the picture of an earlier event is no longer stored as the new one
+- (Exc3pt10n) The hint about the notification style only appears when the event really named no thumbnail
+- (Exc3pt10n) go2rtc stops one minute after the last livestream, because it was seen to keep using CPU (#21). The player
+  page and RTSP are not reachable after that until the next start
+- (Exc3pt10n) New setting *Path to go2rtc* for an own binary. The bundled go2rtc 1.9.4 cannot take a still from an
+  H.265 stream, 1.11.0 can
 
 ### 0.11.0 (2026-12-27)
 

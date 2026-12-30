@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "eufy-next",
-        "version": "0.11.0",
+        "version": "0.12.0",
         "news": {
+            "0.12.0": {
+                "en": "A livestream start the camera does not answer is tried once more. Event thumbnails that eufy publishes late are fetched later. go2rtc stops one minute after the last livestream. New setting: path to an own go2rtc.",
+                "de": "Ein Livestream-Start, auf den die Kamera nicht antwortet, wird einmal wiederholt. Vorschaubilder, die eufy verspätet bereitstellt, werden später geholt. go2rtc endet eine Minute nach dem letzten Livestream. Neue Einstellung: Pfad zu einem eigenen go2rtc.",
+                "ru": "Запуск трансляции, на который камера не ответила, повторяется один раз. Миниатюры событий, которые eufy публикует с опозданием, загружаются позже. go2rtc завершается через минуту после последней трансляции. Новая настройка: путь к собственному go2rtc.",
+                "pt": "Um início de transmissão a que a câmara não responde é tentado mais uma vez. As miniaturas de eventos que a eufy publica tarde são obtidas mais tarde. O go2rtc termina um minuto após a última transmissão. Nova definição: caminho para um go2rtc próprio.",
+                "nl": "Een livestreamstart waarop de camera niet antwoordt, wordt één keer herhaald. Miniaturen die eufy laat publiceert, worden later opgehaald. go2rtc stopt één minuut na de laatste livestream. Nieuwe instelling: pad naar een eigen go2rtc.",
+                "fr": "Un démarrage de diffusion auquel la caméra ne répond pas est tenté une nouvelle fois. Les miniatures d'événements qu'eufy publie tardivement sont récupérées plus tard. go2rtc s'arrête une minute après la dernière diffusion. Nouveau réglage : chemin vers un go2rtc personnel.",
+                "it": "Un avvio della diretta a cui la telecamera non risponde viene ritentato una volta. Le miniature degli eventi che eufy pubblica in ritardo vengono recuperate più tardi. go2rtc termina un minuto dopo l'ultima diretta. Nuova impostazione: percorso di un go2rtc proprio.",
+                "es": "Un inicio de transmisión al que la cámara no responde se intenta una vez más. Las miniaturas de eventos que eufy publica tarde se obtienen más tarde. go2rtc termina un minuto después de la última transmisión. Nuevo ajuste: ruta a un go2rtc propio.",
+                "pl": "Uruchomienie transmisji, na które kamera nie odpowiada, jest ponawiane jeden raz. Miniatury zdarzeń, które eufy publikuje z opóźnieniem, są pobierane później. go2rtc kończy działanie minutę po ostatniej transmisji. Nowe ustawienie: ścieżka do własnego go2rtc.",
+                "uk": "Запуск трансляції, на який камера не відповіла, повторюється один раз. Мініатюри подій, які eufy публікує із запізненням, завантажуються пізніше. go2rtc завершується через хвилину після останньої трансляції. Нове налаштування: шлях до власного go2rtc.",
+                "zh-cn": "摄像头未响应的直播启动会再尝试一次。eufy 延迟发布的事件缩略图会稍后获取。最后一个直播结束一分钟后 go2rtc 停止。新设置：自定义 go2rtc 的路径。"
+            },
             "0.11.0": {
                 "en": "Uses eufy-sdk 0.8: ptz.presetGoto moves the camera to the preset again (the SDK sends the go-to command 6035; before it sent the save command); locks T85F0, T85F1, T85D2 and T85P1 are supported, the doorbell chime volume is a state on its own. The SDK's new vacuum and mower commands are not described by it, so they are only reachable through listActions/callAction.",
                 "de": "Nutzt eufy-sdk 0.8: ptz.presetGoto fährt die Kamera wieder zum Preset (das SDK sendet den Go-to-Befehl 6035, vorher den Speichern-Befehl); die Schlösser T85F0, T85F1, T85D2 und T85P1 werden unterstützt, die Lautstärke der Türklingel ist ein eigener Datenpunkt. Die neuen Sauger- und Mähroboter-Befehle des SDK sind dort nicht beschrieben und daher nur über listActions/callAction erreichbar.",
@@ -80,19 +93,6 @@
                 "pl": "Używa eufy-sdk 0.6: nowe link.lastSeen/rssi, śledzenie ruchu i obrót 360° PTZ, światła przez light.spotlightEnabled. Zmiana niezgodna: lastSeen/rssi czujników przeniesione do link.*, zamki nie mają już battery.level, co i smartDrop usunięte; przestarzałe obiekty są usuwane.",
                 "uk": "Використовує eufy-sdk 0.6: нові link.lastSeen/rssi, стеження за рухом і поворот на 360° для PTZ, світло вмикається через light.spotlightEnabled. Несумісно: lastSeen/rssi датчиків перенесено до link.*, замки більше не мають battery.level, co і smartDrop видалено; застарілі об’єкти видаляються.",
                 "zh-cn": "使用 eufy-sdk 0.6：新增 link.lastSeen/rssi、PTZ 运动跟踪和 360° 旋转，灯光通过 light.spotlightEnabled 控制。不兼容变更：传感器的 lastSeen/rssi 移至 link.*，门锁不再有 battery.level，co 和 smartDrop 已移除；过时对象将被删除。"
-            },
-            "0.6.0": {
-                "en": "Livestream: pauses in the camera sound are filled with silence (fixes the black picture of battery cameras); option for video only; log names who started/stopped a stream",
-                "de": "Livestream: Pausen im Kameraton werden mit Stille gefüllt (behebt das schwarze Bild bei Akku-Kameras); Option für nur Bild; Log nennt, wer einen Stream gestartet/beendet hat",
-                "ru": "Трансляция: паузы в звуке камеры заполняются тишиной (исправляет чёрное изображение камер с батареей); опция только видео; журнал указывает, кто запустил/остановил поток",
-                "pt": "Transmissão: pausas no som da câmara são preenchidas com silêncio (corrige a imagem preta das câmaras a bateria); opção só vídeo; o registo indica quem iniciou/parou a transmissão",
-                "nl": "Livestream: pauzes in het camerageluid worden met stilte opgevuld (lost het zwarte beeld van camera's op batterij op); optie voor alleen beeld; log toont wie een stream start/stopt",
-                "fr": "Flux en direct : les pauses du son de la caméra sont comblées par du silence (corrige l'image noire des caméras à batterie) ; option vidéo seule ; le journal indique qui a démarré/arrêté un flux",
-                "it": "Livestream: le pause nell'audio della telecamera vengono riempite con silenzio (risolve l'immagine nera delle telecamere a batteria); opzione solo video; il log indica chi ha avviato/fermato uno stream",
-                "es": "Transmisión: las pausas en el sonido de la cámara se rellenan con silencio (corrige la imagen negra de las cámaras con batería); opción solo vídeo; el registro indica quién inició/detuvo una transmisión",
-                "pl": "Transmisja: przerwy w dźwięku kamery są wypełniane ciszą (naprawia czarny obraz kamer na baterię); opcja tylko obraz; dziennik podaje, kto uruchomił/zatrzymał transmisję",
-                "uk": "Трансляція: паузи у звуці камери заповнюються тишею (виправляє чорне зображення камер з батареєю); опція лише відео; журнал показує, хто запустив/зупинив потік",
-                "zh-cn": "直播：摄像头声音的停顿以静音填充（修复电池摄像头黑屏问题）；可选仅视频；日志记录由谁启动/停止直播"
             }
         },
         "titleLang": {
@@ -186,6 +186,7 @@
         "eventResetSec": 30,
         "saveSnapshots": true,
         "ffmpegPath": "",
+        "go2rtcPath": "",
         "excludeDevices": "",
         "sdkDebug": false,
         "liveEnabled": true,

@@ -218,6 +218,7 @@ tests.integration(path.join(__dirname, ".."), {
                 if ((await st(`${P}.livestream.active`))?.val !== false) throw new Error("livestream active before start");
                 await harness.states.setStateAsync(`${P}.livestream.start`, { val: true, ack: false });
                 await waitFor(async () => (await st(`${P}.livestream.active`))?.val === true, "livestream active", 30_000);
+                if (!sent().some((e) => e.type === "liveFailed")) throw new Error("the first start did not fail as intended");
                 const url = (await st(`${P}.livestream.url`)).val;
                 if (url !== `http://127.0.0.1:${LIVE_PORT}/stream.html?src=T8420FAKE0001`) throw new Error(`url ${url}`);
                 if ((await st(`${P}.livestream.rtsp`)).val !== `rtsp://127.0.0.1:${LIVE_PORT + 1}/T8420FAKE0001`) throw new Error("rtsp url");

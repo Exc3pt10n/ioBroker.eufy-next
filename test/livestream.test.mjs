@@ -91,7 +91,10 @@ test("LiveSession ends when no keyframe arrives and releases the camera", async 
         firstFrameTimeoutMs: 50,
         log: { debug() {}, info() {}, warn() {} },
         onActive: () => assert.fail("must not become active"),
-        onEnded: (r) => (ended = r),
+        onEnded: (r, retryable) => {
+            ended = r;
+            assert.equal(retryable, true);
+        },
     });
     c.emit("video", { keyframe: false, codec: "h264", data: Buffer.alloc(4) }); // not decodable: ignored
     await new Promise((r) => setTimeout(r, 100));
@@ -160,4 +163,30 @@ test("silent ADTS frame copies the camera's AAC-LC mono header and carries the s
     // stereo or non-AAC-LC: no silent frame (the block above is only valid for mono AAC-LC)
     assert.equal(L.silentAdtsFrame(Buffer.from([0xff, 0xf1, 0x60, 0x80, 0x10, 0x9f, 0xfc])), undefined);
     assert.equal(L.silentAdtsFrame(Buffer.from([0x00, 0x01, 0x02])), undefined);
+});
+
+test("a start may be repeated when the camera did not deliver, not after a stop", async () => {
+    const { EventEmitter } = await import("node:events");
+    const end = (act) => {
+        const c = new EventEmitter();
+        c.stop = () => {};
+        let retry;
+        const s = new L.LiveSession(c, {
+            stream: "CAM1", ffmpeg: "/nonexistent", target: "t", maxDurationMs: 0,
+            log: { debug() {}, info() {}, warn() {} },
+            onActive() {},
+            onEnded: (_r, retryable) => (retry = retryable),
+        });
+        act(c, s);
+        return retry;
+    };
+    assert.equal(end((c) => c.emit("error", new Error("start not answered"))), true);
+    assert.equal(end((_c, s) => s.stop()), false);
+    assert.equal(end((c) => c.emit("video", { keyframe: true, codec: "av1", data: Buffer.alloc(4) })), false);
+});
+
+test("a go2rtc binary that cannot be started is reported at once", async () => {
+    const s = new L.Go2rtcServer({ ...opts, binary: "/nonexistent/go2rtc" }, { debug() {}, info() {}, warn() {} });
+    await assert.rejects(s.ensure("CAM1"), /go2rtc failed to start: .*ENOENT/);
+    assert.equal(s.running, false);
 });

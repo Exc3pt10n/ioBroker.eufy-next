@@ -1,0 +1,84 @@
+/**
+ * The thumbnail of a detection event. eufy publishes it some seconds after the push that announces it (a 404 until
+ * then). The SDK fetches it on its own and tries again for about 6 s; after that it gives the address up, so the
+ * adapter asks the cloud itself a few more times.
+ */
+
+/** When the SDK's stored thumbnail is looked at, in ms after the event. The SDK's own attempts end after about 6 s. */
+const STORED_AT_MS = [3000, 7000, 10_000];
+/** When the adapter downloads the thumbnail itself, in ms after the event. */
+const DOWNLOAD_AT_MS = [15_000, 30_000, 60_000];
+/** Bytes some thumbnails carry behind the end of the picture. */
+const MAX_TRAILER_BYTES = 1024;
+
+export interface EventImageOptions {
+    /** Whether a stored picture belongs to an earlier event (the SDK keeps the last one until a new one arrives). */
+    isOld: (image: Buffer) => boolean;
+    /** The SDK's stored thumbnail now; rejects while there is none. */
+    stored: () => Promise<unknown>;
+    /** Fetch this event's thumbnail from the cloud; absent when the event named no address. */
+    download?: () => Promise<Buffer>;
+    delay: (ms: number) => Promise<unknown>;
+    /** True once the picture is no longer wanted (a newer one is stored, the adapter stops). */
+    superseded: () => boolean;
+    debug: (msg: string) => void;
+}
+
+/** The picture, or why there is none; neither when it was superseded. */
+export interface EventImageResult {
+    image?: Buffer;
+    failure?: string;
+}
+
+/** The JPEG in `data` without bytes behind its end, or undefined when `data` is not a complete JPEG. */
+export function completeJpeg(data: Buffer): Buffer | undefined {
+    if (data.length < 5 || data[0] !== 0xff || data[1] !== 0xd8 || data[2] !== 0xff) {
+        return undefined;
+    }
+    const end = data.lastIndexOf(Buffer.from([0xff, 0xd9]));
+    if (end < 3 || data.length - end - 2 > MAX_TRAILER_BYTES) {
+        return undefined;
+    }
+    return data.subarray(0, end + 2);
+}
+
+/** Wait for the picture of one event. */
+export async function waitForEventImage(o: EventImageOptions): Promise<EventImageResult> {
+    let failure = 'no thumbnail arrived';
+    let elapsed = 0;
+    const waitUntil = async (at: number): Promise<boolean> => {
+        await o.delay(at - elapsed);
+        elapsed = at;
+        return !o.superseded();
+    };
+    for (const at of STORED_AT_MS) {
+        if (!(await waitUntil(at))) {
+            return {};
+        }
+        try {
+            const image = await o.stored();
+            if (Buffer.isBuffer(image) && image.length && !o.isOld(image)) {
+                return { image };
+            }
+        } catch (e) {
+            failure = e instanceof Error ? e.message : String(e);
+        }
+    }
+    for (const at of o.download ? DOWNLOAD_AT_MS : []) {
+        if (!(await waitUntil(at))) {
+            return {};
+        }
+        try {
+            const data = await o.download!();
+            const image = completeJpeg(data);
+            if (image) {
+                return { image };
+            }
+            failure = `not a complete JPEG (${data.length} bytes, begins ${data.subarray(0, 16).toString('hex')})`;
+        } catch (e) {
+            failure = e instanceof Error ? e.message : String(e);
+        }
+        o.debug(`event thumbnail after ${at / 1000} s: ${failure}`);
+    }
+    return { failure };
+}

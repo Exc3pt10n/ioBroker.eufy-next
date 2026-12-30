@@ -34,10 +34,13 @@ anbietet (z. B. `camera.nightVision`, `battery.level`, `arming.mode`, `light.bri
 - **Werte** werden live aktualisiert; schreibbare Werte lösen beim Setzen (ohne `ack`) einen Befehl aus.
 - **Ereignisse** (Bewegung, Person, Klingel, Alarm …) unter `events.<name>.triggered`, `lastTriggered`, `payload`.
 - **Snapshots** von Kameras: `snapshot.url` (Datei), `snapshot.dataUrl` (für `<img src>`), aktualisiert bei Ereignissen
-  mit Vorschaubild. Dafür in der eufy-App eine Benachrichtigungsart *mit Vorschaubild* wählen.
+  mit Vorschaubild. Dafür in der eufy-App eine Benachrichtigungsart *mit Vorschaubild* wählen. Stellt eufy das Bild
+  verspätet bereit, holt der Adapter es bis zu eine Minute nach dem Ereignis.
 - **Livestream:** `livestream.start` drücken. Sobald der Player Daten von der Kamera hat, wird `livestream.active` zu
-  `true` und `livestream.url` enthält die Player-Seite (go2rtc, Port 1984). Schlägt der Start fehl, steht der Grund in
-  `livestream.error`. Akku-Kameras senden ihren Ton nur stoßweise; Pausen füllt der Adapter mit Stille,
+  `true` und `livestream.url` enthält die Player-Seite (go2rtc, Port 1984). Antwortet die Kamera nicht, versucht
+  der Adapter den Start einmal erneut; schlägt auch das fehl, steht der Grund in `livestream.error`. go2rtc endet eine
+  Minute nach dem letzten Stream. Ein eigenes go2rtc lässt sich in den Einstellungen angeben: Das mitgelieferte 1.9.4
+  liefert von H.265-Streams (z. B. eufyCam S4) kein Standbild, 1.11.0 schon. Akku-Kameras senden ihren Ton nur stoßweise; Pausen füllt der Adapter mit Stille,
   sonst bleibt das Bild im Browser schwarz. Mit der Option *Livestream mit Ton* aus gibt es nur Bild.
   Der Stream endet nach der Höchstdauer (Standard 120 s), weil Akku-Kameras beim Streamen leerlaufen. Den Player-Port
   nur im Heimnetz nutzen und nicht ins Internet weiterleiten. Mit *Auf Adresse lauschen* lässt sich go2rtc auf eine

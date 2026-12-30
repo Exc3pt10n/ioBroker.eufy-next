@@ -45,6 +45,7 @@ import {
     usedPorts,
     pushUrl,
 } from './lib/livestream';
+import { type EventImageResult, waitForEventImage } from './lib/snapshot';
 
 // The SDK is ESM-only and loaded with a dynamic import(); this is the type of that module.
 // eslint-disable-next-line @typescript-eslint/consistent-type-imports
@@ -76,6 +77,11 @@ interface DeviceHandle {
     properties: Map<string, PropertyTarget[]>;
 }
 
+/** A livestream being started, until its session exists; `cancelled` when it was stopped before that. */
+interface PendingStart {
+    cancelled: boolean;
+}
+
 type WriteHandler = (value: ioBroker.StateValue) => Promise<void>;
 
 /** Events that come with a camera thumbnail worth keeping as the latest snapshot. */
@@ -90,6 +96,12 @@ const SNAPSHOT_EVENTS = new Set([
     'packageTaken',
     'dogDetected',
 ]);
+
+/** Pause before a livestream start that failed is tried once more. */
+const LIVE_RETRY_MS = 1000;
+
+/** go2rtc ends when no livestream has run for this long. */
+const GO2RTC_IDLE_MS = 60_000;
 
 const RELOGIN_DEFAULT_MS = 5 * 60_000;
 
@@ -114,6 +126,11 @@ class EufyNext extends utils.Adapter {
     private go2rtc?: Go2rtcServer;
     private go2rtcOpts?: Go2rtcOptions;
     private readonly liveSessions = new Map<string, LiveSession>();
+    /** Livestreams being started (or waiting for their second attempt), by serial. */
+    private readonly liveStarts = new Map<string, PendingStart>();
+    private go2rtcIdleTimer?: ioBroker.Timeout;
+    /** P2P id by serial, of every device on the account: thumbnails are encrypted with their station's. */
+    private readonly p2pDids = new Map<string, string>();
     private ffmpegBin?: string;
     private unloading = false;
     /** Certificate + key for the HTTPS player, loaded once at start. */
@@ -186,6 +203,9 @@ class EufyNext extends utils.Adapter {
                 this.clearTimeout(t);
             }
             this.eventResetTimers.clear();
+            for (const s of this.liveStarts.values()) {
+                s.cancelled = true;
+            }
             for (const s of this.liveSessions.values()) {
                 s.stop('adapter stopping');
             }
@@ -557,6 +577,9 @@ class EufyNext extends utils.Adapter {
             this.log.debug(`event ${e.eventName} for unknown device ${sn ?? '-'}`);
             return;
         }
+        // Look before the first await: what the SDK holds now is the picture of an earlier event.
+        const wantsImage = this.config.saveSnapshots && SNAPSHOT_EVENTS.has(e.eventName) && !!e.deviceSn;
+        const earlierImage = wantsImage ? this.storedThumbnail(h).catch(() => undefined) : undefined;
         const base = `${h.oid}.events.${sanitizeId(e.eventName)}`;
         await this.ensureEventObjects(base, e.eventName);
         const now = Date.now();
@@ -585,9 +608,9 @@ class EufyNext extends utils.Adapter {
             this.refreshAll(h);
         }
 
-        if (this.config.saveSnapshots && SNAPSHOT_EVENTS.has(e.eventName) && e.deviceSn) {
-            // The stored thumbnail is retained from the same push; give it a moment to land.
-            this.setTimeout(() => this.bg(this.storeSnapshot(h, false, 'event')), 3000);
+        if (wantsImage) {
+            const url = (e as { thumbnailUrl?: unknown }).thumbnailUrl;
+            this.bg(this.storeEventSnapshot(h, await earlierImage, typeof url === 'string' && url ? url : undefined));
         }
     }
 
@@ -608,6 +631,9 @@ class EufyNext extends utils.Adapter {
         }
         this.log.info(`Found ${list.length} eufy device(s)`);
         for (const d of list) {
+            if (d.p2pDid) {
+                this.p2pDids.set(d.sn, d.p2pDid);
+            }
             if (this.excluded.has(d.sn)) {
                 this.log.info(`Skipping excluded device ${d.name ?? d.model} (${d.sn})`);
                 continue;
@@ -906,12 +932,79 @@ class EufyNext extends utils.Adapter {
     /** Devices already told (once per run) that their pushes carry no thumbnail. */
     private readonly thumbnailHinted = new Set<string>();
 
+    /** Counts events and pictures, to tell which of two is the newer one. */
+    private snapshotSequence = 0;
+    /** The picture stored last per device; a late thumbnail must not replace a newer picture. */
+    private readonly savedSnapshots = new Map<string, { sequence: number; image: Buffer }>();
+    /** Address of the last event thumbnail stored per device: several events can name the same one. */
+    private readonly storedThumbnailUrl = new Map<string, string>();
+
+    /** The latest event thumbnail the SDK holds; rejects while there is none. */
+    private async storedThumbnail(h: DeviceHandle): Promise<unknown> {
+        const camera = this.capObject(h, 'camera');
+        const fn = camera?.snapshotStored;
+        if (typeof fn !== 'function') {
+            throw new Error('this device has no stored thumbnails');
+        }
+        return await (fn as () => Promise<unknown>).call(camera);
+    }
+
     /**
+     * Store the thumbnail of an event as soon as the cloud has it.
+     *
+     * @param h the device
+     * @param earlier the picture the SDK already held when the event arrived
+     * @param url the thumbnail address named by the event
+     */
+    private async storeEventSnapshot(h: DeviceHandle, earlier: unknown, url: string | undefined): Promise<void> {
+        if (typeof this.capObject(h, 'camera')?.snapshotStored !== 'function') {
+            return;
+        }
+        const sequence = ++this.snapshotSequence;
+        const result: EventImageResult = await waitForEventImage({
+            // the picture of another event that is still being waited for is not this one's either
+            isOld: image => image === earlier || image === this.savedSnapshots.get(h.sn)?.image,
+            stored: () => this.storedThumbnail(h),
+            download: url ? () => this.downloadThumbnail(h, url) : undefined,
+            delay: ms => this.delay(ms),
+            superseded: () =>
+                this.unloading ||
+                (this.savedSnapshots.get(h.sn)?.sequence ?? 0) > sequence ||
+                (!!url && this.storedThumbnailUrl.get(h.sn) === url),
+            debug: m => this.log.debug(`${h.sn}: ${m}`),
+        });
+        if (result.image) {
+            if (url) {
+                this.storedThumbnailUrl.set(h.sn, url);
+            }
+            await this.saveSnapshot(h, result.image, sequence);
+        } else if (result.failure && url) {
+            this.log.info(`${h.manifest.name}: the event's thumbnail could not be loaded (${result.failure})`);
+        } else if (result.failure && !earlier && !this.savedSnapshots.has(h.sn) && !this.thumbnailHinted.has(h.sn)) {
+            this.thumbnailHinted.add(h.sn);
+            this.log.info(
+                `${h.manifest.name}: the event carried no thumbnail, so no snapshot was saved. In the eufy app, ` +
+                    `set the camera's notification style to one that includes a thumbnail (not "text only"). (${result.failure})`,
+            );
+        } else if (result.failure) {
+            this.log.debug(`No event thumbnail for ${h.sn}: ${result.failure}`);
+        }
+    }
+
+    private downloadThumbnail(h: DeviceHandle, url: string): Promise<Buffer> {
+        if (!this.eufy) {
+            throw new Error('not connected to eufy');
+        }
+        return this.eufy.api.downloadImage(url, this.p2pDids.get(h.rec.stationSn || h.sn));
+    }
+
+    /**
+     * Store a snapshot the user asked for.
+     *
      * @param h the device
      * @param live capture a fresh frame instead of the stored event thumbnail
-     * @param origin `event`: after a detection push; `button`: the user asked for it — failures are reported louder.
      */
-    private async storeSnapshot(h: DeviceHandle, live: boolean, origin: 'event' | 'button' = 'button'): Promise<void> {
+    private async storeSnapshot(h: DeviceHandle, live: boolean): Promise<void> {
         const camera = this.capObject(h, 'camera');
         const fn = camera?.[live ? 'snapshotLive' : 'snapshotStored'];
         if (typeof fn !== 'function') {
@@ -924,31 +1017,22 @@ class EufyNext extends utils.Adapter {
             const why = errText(e);
             if (live) {
                 this.log.warn(`Live snapshot for ${h.manifest.name} failed: ${why}`);
-            } else if (origin === 'button') {
-                this.log.info(`No event thumbnail stored for ${h.manifest.name} yet: ${why}`);
-            } else if (!this.thumbnailHinted.has(h.sn)) {
-                this.thumbnailHinted.add(h.sn);
-                this.log.info(
-                    `${h.manifest.name}: the event carried no thumbnail, so no snapshot was saved. In the eufy app, ` +
-                        `set the camera's notification style to one that includes a thumbnail (not "text only"). (${why})`,
-                );
             } else {
-                this.log.debug(`No stored snapshot for ${h.sn}: ${why}`);
+                this.log.info(`No event thumbnail stored for ${h.manifest.name} yet: ${why}`);
             }
             return;
         }
         // snapshotStored() answers with the JPEG itself, snapshotLive() with { jpeg, width, height }
         const jpeg = Buffer.isBuffer(img) ? img : (img as { jpeg?: unknown } | undefined)?.jpeg;
         if (!Buffer.isBuffer(jpeg) || !jpeg.length) {
-            if (live || origin === 'button') {
-                this.log.warn(`${live ? 'Live snapshot' : 'Snapshot'} for ${h.manifest.name} returned no image`);
-            }
+            this.log.warn(`${live ? 'Live snapshot' : 'Snapshot'} for ${h.manifest.name} returned no image`);
             return;
         }
         await this.saveSnapshot(h, jpeg);
     }
 
-    private async saveSnapshot(h: DeviceHandle, img: Buffer): Promise<void> {
+    private async saveSnapshot(h: DeviceHandle, img: Buffer, sequence = ++this.snapshotSequence): Promise<void> {
+        this.savedSnapshots.set(h.sn, { sequence, image: img });
         await this.ensureFilesMeta();
         const file = `${h.oid}/snapshot.jpg`;
         await this.writeFileAsync(this.namespace, file, img);
@@ -1127,12 +1211,12 @@ class EufyNext extends utils.Adapter {
         if (this.go2rtcOpts) {
             return this.go2rtcOpts;
         }
-        let binary: string | null = null;
-        try {
-            binary = bundledGo2rtc();
-        } catch {
-            binary = null;
+        const own = this.config.go2rtcPath?.trim();
+        const useOwn = !!own && existsSync(own);
+        if (own && !useOwn) {
+            this.log.warn(`go2rtc not found at ${own} — using the bundled one`);
         }
+        const binary = useOwn ? own : bundledGo2rtc();
         const ffmpeg = this.ffmpeg();
         if (!binary || !ffmpeg) {
             return undefined;
@@ -1184,6 +1268,10 @@ class EufyNext extends utils.Adapter {
         );
         this.writeHandlers.set(`${this.namespace}.${base}.start`, () => this.startLive(h));
         this.writeHandlers.set(`${this.namespace}.${base}.stop`, () => {
+            const pending = this.liveStarts.get(h.sn);
+            if (pending) {
+                pending.cancelled = true;
+            }
             this.liveSessions.get(h.sn)?.stop('stopped');
             return Promise.resolve();
         });
@@ -1253,20 +1341,54 @@ class EufyNext extends utils.Adapter {
         await this.setStateChangedAsync(`${h.oid}.livestream.error`, message, true);
     }
 
-    private async startLive(h: DeviceHandle): Promise<void> {
-        try {
-            await this.startLiveSession(h);
-        } catch (e) {
-            await this.setLiveError(h, errText(e));
-            throw e;
-        }
-    }
-
-    private async startLiveSession(h: DeviceHandle): Promise<void> {
-        if (this.liveSessions.has(h.sn)) {
+    /**
+     * Start a camera's livestream.
+     *
+     * @param h the camera
+     * @param retry this is the second attempt after a start the camera did not answer
+     */
+    private async startLive(h: DeviceHandle, retry = false): Promise<void> {
+        if (this.liveSessions.has(h.sn) || this.liveStarts.has(h.sn)) {
             this.log.info(`${h.manifest.name}: livestream already running`);
             return;
         }
+        const pending: PendingStart = { cancelled: false };
+        this.liveStarts.set(h.sn, pending);
+        if (this.go2rtcIdleTimer) {
+            this.clearTimeout(this.go2rtcIdleTimer);
+            this.go2rtcIdleTimer = undefined;
+        }
+        try {
+            if (retry) {
+                await this.delay(LIVE_RETRY_MS);
+            }
+            if (!pending.cancelled) {
+                await this.startLiveSession(h, pending, retry);
+            }
+        } catch (e) {
+            await this.setLiveError(h, errText(e));
+            throw e;
+        } finally {
+            this.liveStarts.delete(h.sn);
+            this.watchGo2rtcIdle();
+        }
+    }
+
+    /** End go2rtc when no livestream runs for a while: it was seen to keep using CPU after its streams had ended. */
+    private watchGo2rtcIdle(): void {
+        if (this.unloading || this.liveSessions.size || this.liveStarts.size || this.go2rtcIdleTimer) {
+            return;
+        }
+        this.go2rtcIdleTimer = this.setTimeout(() => {
+            this.go2rtcIdleTimer = undefined;
+            if (this.go2rtc?.running) {
+                this.log.debug('No livestream is running — stopping go2rtc');
+                this.bg(this.go2rtc.stop());
+            }
+        }, GO2RTC_IDLE_MS);
+    }
+
+    private async startLiveSession(h: DeviceHandle, pending: PendingStart, retry: boolean): Promise<void> {
         const server = this.go2rtcServer();
         const opts = this.go2rtcOpts;
         if (!server || !opts) {
@@ -1287,6 +1409,11 @@ class EufyNext extends utils.Adapter {
         } catch (e) {
             await this.setLiveStates(h, undefined);
             throw new Error(`camera did not start streaming: ${errText(e)}`);
+        }
+        if (pending.cancelled) {
+            consumer.stop();
+            this.log.info(`${h.manifest.name}: livestream stopped before it started`);
+            return;
         }
         const maxSec = clampNumber(this.config.liveMaxDurationSec, 0, 86_400, 120);
         let snapshotTimer: ioBroker.Timeout | undefined;
@@ -1316,7 +1443,7 @@ class EufyNext extends utils.Adapter {
                     }, 4000);
                 }
             },
-            onEnded: reason => {
+            onEnded: (reason, retryable) => {
                 if (snapshotTimer) {
                     this.clearTimeout(snapshotTimer);
                 }
@@ -1326,11 +1453,15 @@ class EufyNext extends utils.Adapter {
                 this.bg(this.setLiveStates(h, undefined));
                 if (playable || reason === 'stopped' || reason === 'adapter stopping') {
                     this.log.info(`${h.manifest.name}: livestream ended (${reason})`);
+                } else if (retryable && !retry && !this.unloading) {
+                    this.log.info(`${h.manifest.name}: livestream did not start (${reason}) — trying once more`);
+                    this.bg(this.startLive(h, true));
                 } else {
                     // never became playable: a failed start — tell the user (and visualisations) why
                     this.log.warn(`${h.manifest.name}: livestream could not be started (${reason})`);
                     this.bg(this.setLiveError(h, reason));
                 }
+                this.watchGo2rtcIdle();
             },
         });
         this.liveSessions.set(h.sn, session);

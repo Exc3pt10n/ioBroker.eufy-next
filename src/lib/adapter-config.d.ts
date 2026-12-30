@@ -10,6 +10,8 @@ declare global {
             eventResetSec: number;
             saveSnapshots: boolean;
             ffmpegPath: string;
+            /** own go2rtc binary; empty = the bundled one */
+            go2rtcPath: string;
             excludeDevices: string;
             sdkDebug: boolean;
             liveEnabled: boolean;

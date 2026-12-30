@@ -5,7 +5,7 @@
  *
  *   camera.live() ──video/audio frames──▶ ffmpeg (copy) ──RTSP push──▶ go2rtc ──▶ browser / vis / NVR
  *
- * go2rtc is started lazily on the first stream and kept running; it costs nothing while no stream is pushed.
+ * go2rtc is started lazily on the first stream; the adapter ends it again when no stream has run for a while.
  */
 import { type ChildProcess, spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -245,6 +245,7 @@ export function detectHostname(): string {
 export class Go2rtcServer {
     private proc?: ChildProcess;
     private starting?: Promise<void>;
+    private stopping?: Promise<void>;
     /** Streams go2rtc accepts pushes for. go2rtc only takes a push for a stream that was configured at its start. */
     private readonly streams = new Set<string>();
     private configured = new Set<string>();
@@ -270,6 +271,8 @@ export class Go2rtcServer {
     /** Make sure go2rtc runs and accepts a push for `stream`. */
     public async ensure(stream: string): Promise<void> {
         this.streams.add(stream);
+        // a new process cannot listen before the old one has released the ports
+        await this.stopping;
         if (this.starting) {
             await this.starting;
         }
@@ -310,18 +313,23 @@ export class Go2rtcServer {
                 this.log.warn(`go2rtc exited (code ${code ?? '?'})`);
             }
         });
-        proc.on('error', e => this.log.warn(`go2rtc failed to start: ${e.message}`));
+        let spawnError: Error | undefined;
+        proc.on('error', e => (spawnError = e));
         const deadline = Date.now() + 10_000;
         for (;;) {
+            if (spawnError) {
+                this.proc = undefined;
+                throw new Error(`go2rtc failed to start: ${spawnError.message}`);
+            }
             if (proc.exitCode !== null || proc.killed) {
                 throw new Error('go2rtc exited during start — is the port free?');
             }
-            if (
-                await this.api('/api').then(
-                    () => true,
-                    () => false,
-                )
-            ) {
+            const info = await this.api('/api').then(
+                res => res.json() as Promise<{ version?: string }>,
+                () => undefined,
+            );
+            if (info) {
+                this.log.debug(`go2rtc ${info.version ?? '(unknown version)'} is running`);
                 return;
             }
             if (Date.now() > deadline) {
@@ -360,6 +368,15 @@ export class Go2rtcServer {
     }
 
     public async stop(): Promise<void> {
+        const stopping = (this.stopping ?? Promise.resolve()).then(() => this.kill());
+        this.stopping = stopping;
+        await stopping;
+        if (this.stopping === stopping) {
+            this.stopping = undefined;
+        }
+    }
+
+    private async kill(): Promise<void> {
         const proc = this.proc;
         this.proc = undefined;
         if (!proc || proc.exitCode !== null) {
@@ -417,8 +434,11 @@ export interface LiveSessionOptions {
     timers?: TimerApi;
     /** Called once, when the stream is playable (after `ready`). */
     onActive: () => void;
-    /** Called once, whenever and however the session ends. */
-    onEnded: (reason: string) => void;
+    /**
+     * Called once, whenever and however the session ends. `retryable`: the camera did not deliver, so another start
+     * may succeed (not after a stop, an unsupported codec or a failure of ffmpeg/go2rtc on this host).
+     */
+    onEnded: (reason: string, retryable: boolean) => void;
 }
 
 /**
@@ -453,9 +473,9 @@ export class LiveSession {
         this.deadline = o.maxDurationMs > 0 ? Date.now() + o.maxDurationMs : 0;
         consumer.on('video', f => this.onVideo(f));
         consumer.on('audio', f => this.onAudio(f));
-        consumer.on('stop', () => this.end('camera stopped the stream'));
-        consumer.on('unacknowledged', () => this.end('camera did not acknowledge the stream start'));
-        consumer.on('error', e => this.end(`stream error: ${e.message}`));
+        consumer.on('stop', () => this.end('camera stopped the stream', true));
+        consumer.on('unacknowledged', () => this.end('camera did not acknowledge the stream start', true));
+        consumer.on('error', e => this.end(`stream error: ${e.message}`, true));
         consumer.on('budget', n => {
             // Battery budget: keep going only while our own maximum allows it.
             const left = this.deadline ? this.deadline - Date.now() : Infinity;
@@ -466,7 +486,7 @@ export class LiveSession {
         this.timerHandles.push(
             this.timers.set(() => {
                 if (!this.started) {
-                    this.end('no video keyframe from the camera');
+                    this.end('no video keyframe from the camera', true);
                 }
             }, o.firstFrameTimeoutMs ?? 20_000),
         );
@@ -628,7 +648,7 @@ export class LiveSession {
         this.end(reason);
     }
 
-    private end(reason: string): void {
+    private end(reason: string, retryable = false): void {
         if (this.ended) {
             return;
         }
@@ -658,6 +678,6 @@ export class LiveSession {
             proc.once('exit', () => this.timers.clear(kill));
             proc.kill('SIGTERM');
         }
-        this.o.onEnded(reason);
+        this.o.onEnded(reason, retryable && !this.playable);
     }
 }
