@@ -35,7 +35,8 @@ export const nodeTimers: TimerApi = {
 };
 
 export interface Go2rtcOptions {
-    binary: string;
+    /** Provides the path of the go2rtc program; asked at every start, may download it first. */
+    binary: () => Promise<string>;
     ffmpeg: string;
     apiPort: number;
     rtspPort: number;
@@ -288,6 +289,7 @@ export class Go2rtcServer {
     }
 
     private async start(): Promise<void> {
+        const binary = await this.opts.binary();
         this.configured = new Set(this.streams);
         const json = JSON.stringify(go2rtcConfig(this.opts, [...this.configured]));
         let config = json;
@@ -298,7 +300,7 @@ export class Go2rtcServer {
         this.log.info(
             `Starting go2rtc (player port ${this.opts.apiPort}${this.opts.https ? ' HTTPS' : ''}, RTSP ${this.opts.rtspPort})`,
         );
-        const proc = spawn(this.opts.binary, ['-config', config], { stdio: ['ignore', 'pipe', 'pipe'] });
+        const proc = spawn(binary, ['-config', config], { stdio: ['ignore', 'pipe', 'pipe'] });
         this.proc = proc;
         const onLine = (b: Buffer): void => {
             for (const line of b.toString().split('\n').filter(Boolean)) {

@@ -72,6 +72,23 @@ jobs:
             integration-node: '24'
             weekly-node-versions: '["24", "26"]'
 
+    # The adapter downloads one fixed go2rtc release: every pull request has to pin the newest one
+    # ("npm run update-go2rtc"). Not on a push to main, where it could only mark a finished release as failed
+    go2rtc-version:
+        if: github.event_name != 'push'
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              with:
+                  node-version: 24.x
+            - run: node scripts/update-go2rtc.mjs --check
+              env:
+                  GITHUB_TOKEN: ${{ github.token }}
+
     # Unit and integration tests with the official ioBroker action
     adapter-tests:
         needs: check-and-lint

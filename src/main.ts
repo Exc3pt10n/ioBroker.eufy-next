@@ -33,6 +33,7 @@ import {
     sanitizeId,
     toStateValue,
 } from './lib/mapping';
+import { Go2rtcBinary, hasGo2rtcFor } from './lib/go2rtc-binary';
 import {
     type Go2rtcOptions,
     type LiveConsumerLike,
@@ -1214,19 +1215,22 @@ class EufyNext extends utils.Adapter {
         const own = this.config.go2rtcPath?.trim();
         const useOwn = !!own && existsSync(own);
         if (own && !useOwn) {
-            this.log.warn(`go2rtc not found at ${own} — using the bundled one`);
+            this.log.warn(`go2rtc not found at ${own} — using the one the adapter downloads`);
         }
-        const binary = useOwn ? own : bundledGo2rtc();
         const ffmpeg = this.ffmpeg();
-        if (!binary || !ffmpeg) {
+        if ((!useOwn && !hasGo2rtcFor()) || !ffmpeg) {
             return undefined;
         }
         const port = (v: unknown, d: number): number => {
             const n = Number(v);
             return Number.isInteger(n) && n > 0 && n < 65536 ? n : d;
         };
+        const download = new Go2rtcBinary({
+            dir: path.join(this.dataDir(), 'go2rtc'),
+            log: { info: m => this.log.info(m), warn: m => this.log.warn(m) },
+        });
         this.go2rtcOpts = {
-            binary,
+            binary: useOwn ? () => Promise.resolve(own) : () => download.get(),
             ffmpeg,
             apiPort: port(this.config.port, 1984),
             rtspPort: port(this.config.liveRtspPort, 8554),
@@ -1293,6 +1297,8 @@ class EufyNext extends utils.Adapter {
                 warn: m => this.log.warn(m),
             });
             this.bg(this.registerUsedPorts(opts));
+            // fetch the program now, so the first livestream does not have to wait for it
+            opts.binary().catch(e => this.log.warn(`${errText(e)} — the next livestream start tries again`));
         }
         return this.go2rtc;
     }
@@ -1402,6 +1408,9 @@ class EufyNext extends utils.Adapter {
         const stream = h.oid;
         await this.setLiveError(h, '');
         await server.ensure(stream);
+        if (pending.cancelled) {
+            return;
+        }
         this.log.info(`${h.manifest.name}: starting livestream`);
         let consumer: LiveConsumerLike;
         try {
@@ -1789,17 +1798,6 @@ function bundledFfmpeg(): string | null {
     try {
         // eslint-disable-next-line @typescript-eslint/no-require-imports
         const p: unknown = require('ffmpeg-static');
-        return typeof p === 'string' ? p : null;
-    } catch {
-        return null;
-    }
-}
-
-/** Path of the go2rtc binary installed by `go2rtc-static`, or null on a platform it has no binary for. */
-function bundledGo2rtc(): string | null {
-    try {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
-        const p: unknown = require('go2rtc-static');
         return typeof p === 'string' ? p : null;
     } catch {
         return null;

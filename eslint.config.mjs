@@ -3,7 +3,7 @@ import config from '@iobroker/eslint-config';
 export default [
     ...config,
     {
-        ignores: ['build/', 'node_modules/', 'test/', '*.config.mjs', 'admin/'],
+        ignores: ['build/', 'node_modules/', 'test/', 'scripts/', '*.config.mjs', 'admin/'],
     },
     {
         languageOptions: {
