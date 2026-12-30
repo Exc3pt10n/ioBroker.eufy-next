@@ -36,6 +36,11 @@ The adapter is TypeScript, compiled to CommonJS (`build/`), and loads the SDK wi
   data, so `LiveSession` fills pauses with silence at the real frame rate (silent mono AAC-LC block `01 18 20 07`
   under the camera's ADTS header; 0xD5 for G.711). The integration test uses `FAKE_SDK_AUDIO=sparse`; a reproduction
   with Chromium (playwright) showed `currentTime` stuck at 0 without the fill.
+  A start the camera did not deliver for (`retryable` in `onEnded`) is repeated once; `liveStarts` holds starts without
+  a session yet, so a stop can cancel them. go2rtc ends after 60 s without a stream (`watchGo2rtcIdle`, issue #21).
+  go2rtc is `go2rtcPath`, else `go2rtc-static`, whose last version is 1.9.4 (HTTP 500 for `frame.jpeg` of H.265).
+- `src/lib/snapshot.ts`: event thumbnails. The SDK tries a 404 again until about 6 s after the push and keeps the picture
+  of the previous event meanwhile, so the adapter compares the buffer (`isOld`) and later downloads the address itself.
 - Every device has `info.available` (`indicator.reachable`) and the inverted `info.unreachable`
   (`indicator.maintenance.unreach`, required by the type detector); set both through `setAvailable()`.
 - `common.declareUsedResources: true`: the adapter registers go2rtc's ports itself (`usedPorts()` in livestream.ts:
@@ -55,7 +60,7 @@ The adapter is TypeScript, compiled to CommonJS (`build/`), and loads the SDK wi
 ## Tests
 
 - `npm test` = unit tests (`test/mapping.test.mjs` over all capabilities of the installed SDK,
-  `test/livestream.test.mjs`) + package test.
+  `test/livestream.test.mjs`, `test/snapshot.test.mjs`) + package test.
 - `npm run test:integration`: real js-controller; the second suite replaces the SDK via a module hook with
   `test/fixtures/fake-sdk.mjs` (fake cloud, real SDK capability objects; the fake camera plays H.264/AAC created with
   ffmpeg-static as a livestream, go2rtc and ffmpeg run for real). Needs Node.js 24.

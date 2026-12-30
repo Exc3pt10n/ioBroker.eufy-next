@@ -99,6 +99,8 @@ class FakeLive extends EventEmitter {
     }
 }
 
+let liveFailed = false;
+
 function makeDevice(client, sn = SN) {
     const model = sn.slice(0, 5);
     const things = sn === SN ? thingDescription(model) : undefined;
@@ -118,7 +120,16 @@ function makeDevice(client, sn = SN) {
         },
     };
     const media = {
-        live: async () => new FakeLive(),
+        // the first start is not answered, as battery cameras do now and then: the adapter tries once more
+        live: async () => {
+            if (liveFailed) return new FakeLive();
+            liveFailed = true;
+            record({ type: "liveFailed" });
+            const c = new EventEmitter();
+            c.stop = c.pause = c.resume = () => {};
+            setTimeout(() => c.emit("error", new Error("start not answered")), 100);
+            return c;
+        },
         // as the SDK: the live frame comes with its size (snapshotStored answers with the bare JPEG)
         snapshotLive: async () => ({ jpeg: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0xff, 0xd9]), width: 1920, height: 1080 }),
     };

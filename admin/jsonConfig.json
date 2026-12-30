@@ -452,6 +452,16 @@
                     "lg": 4,
                     "xl": 4
                 },
+                "go2rtcPath": {
+                    "type": "text",
+                    "label": "Path to go2rtc (optional; default: the bundled go2rtc)",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
                 "excludeDevices": {
                     "type": "text",
                     "label": "Ignore devices (serial numbers, comma separated)",

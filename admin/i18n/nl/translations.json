@@ -47,6 +47,7 @@
     "Save camera thumbnail on motion/person/doorbell events": "Camera-miniatuur opslaan bij beweging/persoon/deurbel",
     "Also provide the snapshot as data URL (snapshot.dataUrl, for vis image/HTML widgets)": "Snapshot ook als data-URL aanbieden (snapshot.dataUrl, voor vis-afbeelding/HTML-widgets)",
     "Path to ffmpeg (optional; default: the bundled ffmpeg)": "Pad naar ffmpeg (optioneel; standaard: de meegeleverde ffmpeg)",
+    "Path to go2rtc (optional; default: the bundled go2rtc)": "Pad naar go2rtc (optioneel; standaard: de meegeleverde go2rtc)",
     "Ignore devices (serial numbers, comma separated)": "Apparaten negeren (serienummers, kommagescheiden)",
     "Client identity (openudid, optional)": "Clientidentiteit (openudid, optioneel)",
     "Leave empty — a stable random identity is generated per instance.": "Leeg laten — per instantie wordt een vaste willekeurige identiteit aangemaakt.",

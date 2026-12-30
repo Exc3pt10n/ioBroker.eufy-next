@@ -47,6 +47,7 @@
     "Save camera thumbnail on motion/person/doorbell events": "Guardar miniatura da câmara em eventos de movimento/pessoa/campainha",
     "Also provide the snapshot as data URL (snapshot.dataUrl, for vis image/HTML widgets)": "Disponibilizar também o instantâneo como data URL (snapshot.dataUrl, para widgets de imagem/HTML do vis)",
     "Path to ffmpeg (optional; default: the bundled ffmpeg)": "Caminho para o ffmpeg (opcional; padrão: o ffmpeg incluído)",
+    "Path to go2rtc (optional; default: the bundled go2rtc)": "Caminho para o go2rtc (opcional; padrão: o go2rtc incluído)",
     "Ignore devices (serial numbers, comma separated)": "Ignorar dispositivos (números de série separados por vírgulas)",
     "Client identity (openudid, optional)": "Identidade do cliente (openudid, opcional)",
     "Leave empty — a stable random identity is generated per instance.": "Deixe vazio — é gerada uma identidade aleatória estável por instância.",
