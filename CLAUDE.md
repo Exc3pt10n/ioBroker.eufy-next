@@ -41,6 +41,9 @@ The adapter is TypeScript, compiled to CommonJS (`build/`), and loads the SDK wi
   ffmpeg starts with the first sound; `audioProbeMs` is only the longest wait for it. `firstFrameTimeoutMs` (27 s) must
   stay above the SDK's own start deadline (25 s): only when the SDK gives up is the stream torn down at once, otherwise
   it lingers for 8 s and the second attempt joins the stuck one (RTC cameras ignore `lingerMs`, SDK 0.8).
+  `audioProfiles` keeps each camera's sound format, so later streams start ffmpeg with the first keyframe.
+  `watchVideo` ends a stream without pictures for 5 s (`stalled`); `startLive` opens it again after `LIVE_REOPEN_MS`
+  (longer than the SDK's 8 s linger), at most `LIVE_REOPEN_MAX` times and within the first start's maximum duration.
 - `src/lib/go2rtc-binary.ts`: go2rtc is `go2rtcPath`, else the release pinned in `src/lib/go2rtc-release.ts` (version
   and SHA-256 per platform, generated), downloaded from GitHub into `<instance data>/go2rtc/`. Without a connection an
   older release that is already there is used. The npm package `go2rtc-static` ends at 1.9.4 — do not go back to it.

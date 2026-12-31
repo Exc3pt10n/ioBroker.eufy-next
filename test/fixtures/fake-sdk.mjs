@@ -5,7 +5,7 @@
  * appended to $FAKE_SDK_LOG for the test to inspect.
  */
 import { EventEmitter } from "node:events";
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import * as real from "@mega-yfue/eufy-sdk";
 import { thingDescription } from "./things.mjs";
 
@@ -74,6 +74,12 @@ class FakeLive extends EventEmitter {
         let ai = 0;
         this.timers = [
             v.length && setInterval(() => {
+                // the camera goes silent without closing the stream, once, when the test asks for it
+                if (process.env.FAKE_SDK_STALL && existsSync(process.env.FAKE_SDK_STALL)) {
+                    this.stalled = true;
+                    rmSync(process.env.FAKE_SDK_STALL);
+                }
+                if (this.stalled) return;
                 const u = v[vi++ % v.length];
                 this.emit("video", { keyframe: isIdr(u), codec: "h264", width: 320, height: 240, data: u });
             }, 1000 / (Number(process.env.FAKE_SDK_FPS) || 15)),

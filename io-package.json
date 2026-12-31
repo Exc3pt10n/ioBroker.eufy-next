@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "eufy-next",
-        "version": "0.13.1",
+        "version": "0.13.2",
         "news": {
+            "0.13.2": {
+                "en": "A livestream whose camera stops sending pictures is noticed and opened again. Livestreams start a little faster from the second time on. The log says more about event thumbnails that cannot be loaded.",
+                "de": "Ein Livestream, dessen Kamera keine Bilder mehr sendet, wird erkannt und neu geöffnet. Livestreams starten ab dem zweiten Mal etwas schneller. Das Log sagt mehr über Vorschaubilder, die nicht geladen werden können.",
+                "ru": "Трансляция, камера которой перестала передавать изображение, распознаётся и открывается заново. Со второго раза трансляции запускаются немного быстрее. Журнал подробнее сообщает о снимках событий, которые не удалось загрузить.",
+                "pt": "Uma transmissão cuja câmara deixa de enviar imagens é detetada e aberta de novo. A partir da segunda vez, as transmissões iniciam um pouco mais depressa. O registo diz mais sobre miniaturas de eventos que não podem ser carregadas.",
+                "nl": "Een livestream waarvan de camera geen beelden meer stuurt, wordt herkend en opnieuw geopend. Livestreams starten vanaf de tweede keer iets sneller. Het logboek zegt meer over miniaturen die niet kunnen worden geladen.",
+                "fr": "Un flux dont la caméra n'envoie plus d'images est détecté et rouvert. Les flux démarrent un peu plus vite à partir de la deuxième fois. Le journal en dit plus sur les miniatures d'événements qui ne peuvent pas être chargées.",
+                "it": "Una diretta la cui telecamera non invia più immagini viene riconosciuta e riaperta. Le dirette si avviano un po' più velocemente dalla seconda volta. Il registro dice di più sulle miniature degli eventi che non si possono caricare.",
+                "es": "Una transmisión cuya cámara deja de enviar imágenes se detecta y se abre de nuevo. Las transmisiones se inician algo más rápido a partir de la segunda vez. El registro dice más sobre las miniaturas de eventos que no se pueden cargar.",
+                "pl": "Transmisja, której kamera przestaje wysyłać obraz, jest wykrywana i otwierana ponownie. Od drugiego razu transmisje uruchamiają się nieco szybciej. Dziennik podaje więcej o miniaturach zdarzeń, których nie można pobrać.",
+                "uk": "Трансляція, камера якої перестала надсилати зображення, розпізнається і відкривається знову. З другого разу трансляції запускаються трохи швидше. Журнал докладніше повідомляє про знімки подій, які не вдалося завантажити.",
+                "zh-cn": "摄像头停止发送画面的直播会被识别并重新打开。从第二次起，直播启动会稍快一些。日志会提供更多关于无法加载的事件缩略图的信息。"
+            },
             "0.13.1": {
                 "en": "Livestreams start faster, and a second attempt uses a new camera stream. The picture of a doorbell event is also saved when a livestream is opened meanwhile. PTZ commands are repeated once when the connection closed.",
                 "de": "Livestreams starten schneller, und ein zweiter Versuch nutzt einen neuen Kamerastream. Das Bild eines Klingelereignisses wird auch gespeichert, wenn währenddessen ein Livestream geöffnet wird. PTZ-Befehle werden einmal wiederholt, wenn die Verbindung geschlossen wurde.",
@@ -80,19 +93,6 @@
                 "pl": "Nowy stan info.unreachable (indicator.maintenance.unreach) dla każdego urządzenia; porty transmisji na żywo są zgłaszane w rejestrze używanych zasobów; siła sygnału używa roli value.rssi; niemiecka dokumentacja przeniesiona do doc/de",
                 "uk": "Новий стан info.unreachable (indicator.maintenance.unreach) для кожного пристрою; порти прямої трансляції реєструються в реєстрі використаних ресурсів; рівень сигналу використовує роль value.rssi; німецьку документацію перенесено до doc/de",
                 "zh-cn": "每个设备新增状态 info.unreachable (indicator.maintenance.unreach)；直播端口在已用资源注册表中声明；信号强度使用角色 value.rssi；德语文档移至 doc/de"
-            },
-            "0.8.0": {
-                "en": "Livestream: new option \"Listen on address\" (bind); player settings use the standard names port/secure/certPublic/certPrivate (taken over automatically); verification codes are no longer logged; stricter object ids; corrected roles.",
-                "de": "Livestream: neue Option \"Auf Adresse lauschen\" (bind); Player-Einstellungen heißen nach Standard port/secure/certPublic/certPrivate (werden automatisch übernommen); Bestätigungscodes landen nicht mehr im Log; strengere Objekt-IDs; korrigierte Rollen.",
-                "ru": "Трансляция: новая опция \"Адрес для прослушивания\" (bind); настройки плеера используют стандартные имена port/secure/certPublic/certPrivate (переносятся автоматически); коды подтверждения больше не пишутся в журнал; более строгие ID объектов; исправлены роли.",
-                "pt": "Transmissão: nova opção \"Escutar no endereço\" (bind); as definições do player usam os nomes padrão port/secure/certPublic/certPrivate (transferidas automaticamente); códigos de verificação deixam de ir para o registo; IDs de objetos mais rígidos; funções corrigidas.",
-                "nl": "Livestream: nieuwe optie \"Luisteren op adres\" (bind); playerinstellingen gebruiken de standaardnamen port/secure/certPublic/certPrivate (automatisch overgenomen); verificatiecodes komen niet meer in het log; strengere object-id's; gecorrigeerde rollen.",
-                "fr": "Flux en direct : nouvelle option « Écouter sur l'adresse » (bind) ; les réglages du lecteur utilisent les noms standard port/secure/certPublic/certPrivate (repris automatiquement) ; les codes de vérification ne sont plus journalisés ; ID d'objets plus stricts ; rôles corrigés.",
-                "it": "Livestream: nuova opzione \"Ascolta sull'indirizzo\" (bind); le impostazioni del player usano i nomi standard port/secure/certPublic/certPrivate (riprese automaticamente); i codici di verifica non finiscono più nel log; ID oggetti più rigorosi; ruoli corretti.",
-                "es": "Transmisión: nueva opción \"Escuchar en la dirección\" (bind); los ajustes del reproductor usan los nombres estándar port/secure/certPublic/certPrivate (se transfieren automáticamente); los códigos de verificación ya no se registran; ID de objetos más estrictos; roles corregidos.",
-                "pl": "Transmisja: nowa opcja \"Nasłuchuj na adresie\" (bind); ustawienia odtwarzacza używają standardowych nazw port/secure/certPublic/certPrivate (przejmowane automatycznie); kody weryfikacyjne nie trafiają już do logu; ściślejsze ID obiektów; poprawione role.",
-                "uk": "Трансляція: нова опція \"Адреса для прослуховування\" (bind); налаштування плеєра використовують стандартні назви port/secure/certPublic/certPrivate (переносяться автоматично); коди підтвердження більше не потрапляють у журнал; суворіші ID об’єктів; виправлені ролі.",
-                "zh-cn": "直播：新增选项“监听地址”(bind)；播放器设置使用标准名称 port/secure/certPublic/certPrivate（自动迁移）；验证码不再写入日志；更严格的对象 ID；更正角色。"
             }
         },
         "titleLang": {

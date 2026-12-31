@@ -43,7 +43,8 @@ anbietet (z. B. `camera.nightVision`, `battery.level`, `arming.mode`, `light.bri
   verspätet bereit, holt der Adapter es bis zu eine Minute nach dem Ereignis.
 - **Livestream:** `livestream.start` drücken. Sobald der Player Daten von der Kamera hat, wird `livestream.active` zu
   `true` und `livestream.url` enthält die Player-Seite (go2rtc, Port 1984). Antwortet die Kamera nicht, versucht
-  der Adapter den Start einmal erneut; schlägt auch das fehl, steht der Grund in `livestream.error`. go2rtc endet eine
+  der Adapter den Start einmal erneut; schlägt auch das fehl, steht der Grund in `livestream.error`. Sendet die Kamera
+  während des Streams keine Bilder mehr, wird er neu geöffnet. go2rtc endet eine
   Minute nach dem letzten Stream. Der Adapter lädt go2rtc einmalig von GitHub (feste
   Version mit geprüfter Prüfsumme). Ohne Zugriff auf github.com lässt sich in den Einstellungen der Pfad zu einem
   eigenen go2rtc angeben. Akku-Kameras senden ihren Ton nur stoßweise; Pausen füllt der Adapter mit Stille,
