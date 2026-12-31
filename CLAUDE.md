@@ -38,11 +38,17 @@ The adapter is TypeScript, compiled to CommonJS (`build/`), and loads the SDK wi
   with Chromium (playwright) showed `currentTime` stuck at 0 without the fill.
   A start the camera did not deliver for (`retryable` in `onEnded`) is repeated once; `liveStarts` holds starts without
   a session yet, so a stop can cancel them. go2rtc ends after 60 s without a stream (`watchGo2rtcIdle`, issue #21).
+  ffmpeg starts with the first sound; `audioProbeMs` is only the longest wait for it. `firstFrameTimeoutMs` (27 s) must
+  stay above the SDK's own start deadline (25 s): only when the SDK gives up is the stream torn down at once, otherwise
+  it lingers for 8 s and the second attempt joins the stuck one (RTC cameras ignore `lingerMs`, SDK 0.8).
 - `src/lib/go2rtc-binary.ts`: go2rtc is `go2rtcPath`, else the release pinned in `src/lib/go2rtc-release.ts` (version
   and SHA-256 per platform, generated), downloaded from GitHub into `<instance data>/go2rtc/`. Without a connection an
   older release that is already there is used. The npm package `go2rtc-static` ends at 1.9.4 — do not go back to it.
 - `src/lib/snapshot.ts`: event thumbnails. The SDK tries a 404 again until about 6 s after the push and keeps the picture
   of the previous event meanwhile, so the adapter compares the buffer (`isOld`) and later downloads the address itself.
+  The still taken from a running livestream goes through `writeSnapshot`, not `saveSnapshot`, so it does not supersede
+  an event thumbnail that is still on its way. T8172 thumbnails are not readable (probably encrypted, no decoder in
+  SDK 0.8/0.9 beta).
 - Every device has `info.available` (`indicator.reachable`) and the inverted `info.unreachable`
   (`indicator.maintenance.unreach`, required by the type detector); set both through `setAvailable()`.
 - `common.declareUsedResources: true`: the adapter registers go2rtc's ports itself (`usedPorts()` in livestream.ts:

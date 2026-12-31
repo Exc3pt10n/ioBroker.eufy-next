@@ -45,6 +45,7 @@ export function completeJpeg(data: Buffer): Buffer | undefined {
 /** Wait for the picture of one event. */
 export async function waitForEventImage(o: EventImageOptions): Promise<EventImageResult> {
     let failure = 'no thumbnail arrived';
+    let unreadable: Buffer | undefined;
     let elapsed = 0;
     const waitUntil = async (at: number): Promise<boolean> => {
         await o.delay(at - elapsed);
@@ -75,6 +76,11 @@ export async function waitForEventImage(o: EventImageOptions): Promise<EventImag
                 return { image };
             }
             failure = `not a complete JPEG (${data.length} bytes, begins ${data.subarray(0, 16).toString('hex')})`;
+            if (unreadable?.equals(data)) {
+                o.debug(`event thumbnail after ${at / 1000} s: the same unreadable data again, giving up`);
+                break; // complete, but in a format nobody here can read: waiting does not change it
+            }
+            unreadable = data;
         } catch (e) {
             failure = e instanceof Error ? e.message : String(e);
         }

@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "eufy-next",
-        "version": "0.13.0",
+        "version": "0.13.1",
         "news": {
+            "0.13.1": {
+                "en": "Livestreams start faster, and a second attempt uses a new camera stream. The picture of a doorbell event is also saved when a livestream is opened meanwhile. PTZ commands are repeated once when the connection closed.",
+                "de": "Livestreams starten schneller, und ein zweiter Versuch nutzt einen neuen Kamerastream. Das Bild eines Klingelereignisses wird auch gespeichert, wenn währenddessen ein Livestream geöffnet wird. PTZ-Befehle werden einmal wiederholt, wenn die Verbindung geschlossen wurde.",
+                "ru": "Трансляции запускаются быстрее, а вторая попытка использует новый поток камеры. Снимок события звонка сохраняется и тогда, когда в это время открывается трансляция. Команды PTZ повторяются один раз, если соединение было закрыто.",
+                "pt": "As transmissões iniciam mais depressa e uma segunda tentativa usa um novo fluxo da câmara. A imagem de um toque da campainha também é guardada quando uma transmissão é aberta entretanto. Os comandos PTZ são repetidos uma vez se a ligação tiver sido fechada.",
+                "nl": "Livestreams starten sneller en een tweede poging gebruikt een nieuwe camerastream. De afbeelding van een deurbelgebeurtenis wordt ook opgeslagen als intussen een livestream wordt geopend. PTZ-opdrachten worden één keer herhaald als de verbinding werd gesloten.",
+                "fr": "Les flux en direct démarrent plus vite et une seconde tentative utilise un nouveau flux de la caméra. L'image d'un appel de la sonnette est aussi enregistrée si un flux est ouvert entre-temps. Les commandes PTZ sont répétées une fois si la connexion a été fermée.",
+                "it": "Le dirette si avviano più velocemente e un secondo tentativo usa un nuovo flusso della telecamera. L'immagine di un evento del campanello viene salvata anche se nel frattempo si apre una diretta. I comandi PTZ vengono ripetuti una volta se la connessione è stata chiusa.",
+                "es": "Las transmisiones se inician más rápido y un segundo intento usa un nuevo flujo de la cámara. La imagen de un evento del timbre también se guarda si entretanto se abre una transmisión. Los comandos PTZ se repiten una vez si se cerró la conexión.",
+                "pl": "Transmisje uruchamiają się szybciej, a druga próba używa nowego strumienia kamery. Obraz zdarzenia dzwonka jest zapisywany także wtedy, gdy w międzyczasie otwarto transmisję. Polecenia PTZ są powtarzane raz, jeśli połączenie zostało zamknięte.",
+                "uk": "Трансляції запускаються швидше, а друга спроба використовує новий потік камери. Знімок події дзвінка зберігається й тоді, коли в цей час відкривається трансляція. Команди PTZ повторюються один раз, якщо з'єднання було закрито.",
+                "zh-cn": "直播启动更快，第二次尝试会使用新的摄像头流。即使期间打开了直播，门铃事件的图片也会被保存。如果连接已关闭，PTZ 命令会重复发送一次。"
+            },
             "0.13.0": {
                 "en": "go2rtc 1.11.0 instead of 1.9.4: the still from an H.265 livestream works. The adapter now downloads go2rtc itself from GitHub (fixed version, checksum verified); without access to github.com set the path to an own go2rtc.",
                 "de": "go2rtc 1.11.0 statt 1.9.4: Das Standbild aus einem H.265-Livestream funktioniert. Der Adapter lädt go2rtc jetzt selbst von GitHub (feste Version, geprüfte Prüfsumme); ohne Zugriff auf github.com den Pfad zu einem eigenen go2rtc angeben.",
@@ -80,19 +93,6 @@
                 "pl": "Transmisja: nowa opcja \"Nasłuchuj na adresie\" (bind); ustawienia odtwarzacza używają standardowych nazw port/secure/certPublic/certPrivate (przejmowane automatycznie); kody weryfikacyjne nie trafiają już do logu; ściślejsze ID obiektów; poprawione role.",
                 "uk": "Трансляція: нова опція \"Адреса для прослуховування\" (bind); налаштування плеєра використовують стандартні назви port/secure/certPublic/certPrivate (переносяться автоматично); коди підтвердження більше не потрапляють у журнал; суворіші ID об’єктів; виправлені ролі.",
                 "zh-cn": "直播：新增选项“监听地址”(bind)；播放器设置使用标准名称 port/secure/certPublic/certPrivate（自动迁移）；验证码不再写入日志；更严格的对象 ID；更正角色。"
-            },
-            "0.7.1": {
-                "en": "Fix: \"refreshLive\" stores the live snapshot again (the SDK returns it with its size); a snapshot without an image is logged.",
-                "de": "Fix: \"refreshLive\" speichert das Live-Bild wieder (die SDK liefert es mit seiner Größe); ein Schnappschuss ohne Bild wird protokolliert.",
-                "ru": "Исправлено: \"refreshLive\" снова сохраняет живой снимок (SDK возвращает его вместе с размером); снимок без изображения записывается в журнал.",
-                "pt": "Correção: \"refreshLive\" volta a guardar a imagem ao vivo (o SDK devolve-a com o seu tamanho); um instantâneo sem imagem é registado.",
-                "nl": "Fix: \"refreshLive\" slaat de livesnapshot weer op (de SDK levert hem met zijn afmetingen); een snapshot zonder beeld wordt gelogd.",
-                "fr": "Correctif : « refreshLive » enregistre à nouveau l'image en direct (le SDK la renvoie avec sa taille) ; un instantané sans image est journalisé.",
-                "it": "Correzione: \"refreshLive\" salva di nuovo l'istantanea dal vivo (l'SDK la restituisce con le sue dimensioni); un'istantanea senza immagine viene registrata.",
-                "es": "Corrección: \"refreshLive\" vuelve a guardar la imagen en directo (el SDK la devuelve con su tamaño); una instantánea sin imagen se registra.",
-                "pl": "Poprawka: \"refreshLive\" znowu zapisuje zdjęcie na żywo (SDK zwraca je razem z rozmiarem); migawka bez obrazu jest zapisywana w logu.",
-                "uk": "Виправлено: \"refreshLive\" знову зберігає живий знімок (SDK повертає його разом із розміром); знімок без зображення записується в журнал.",
-                "zh-cn": "修复：\"refreshLive\" 再次保存实时快照（SDK 返回时附带尺寸）；没有图像的快照会记录到日志。"
             }
         },
         "titleLang": {

@@ -100,6 +100,7 @@ class FakeLive extends EventEmitter {
 }
 
 let liveFailed = false;
+let ptzClosed = false;
 
 function makeDevice(client, sn = SN) {
     const model = sn.slice(0, 5);
@@ -116,6 +117,11 @@ function makeDevice(client, sn = SN) {
     const ctx = { channel: 0, codec: "camera", paramIds: params, capabilities: new Set(CAPS), model, serial: sn, things };
     const sink = {
         dispatch: async (cmd) => {
+            // the connection closes under the first "go to preset": the adapter sends it once more
+            if (cmd.param === 6035 && !ptzClosed) {
+                ptzClosed = true;
+                throw new Error("rtc data channel closed");
+            }
             record({ type: "command", cmd });
         },
     };

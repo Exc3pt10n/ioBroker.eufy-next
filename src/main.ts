@@ -101,6 +101,9 @@ const SNAPSHOT_EVENTS = new Set([
 /** Pause before a livestream start that failed is tried once more. */
 const LIVE_RETRY_MS = 1000;
 
+/** Pause before a PTZ command is sent again after the connection to the camera closed under it. */
+const PTZ_RETRY_MS = 500;
+
 /** go2rtc ends when no livestream has run for this long. */
 const GO2RTC_IDLE_MS = 60_000;
 
@@ -611,7 +614,17 @@ class EufyNext extends utils.Adapter {
 
         if (wantsImage) {
             const url = (e as { thumbnailUrl?: unknown }).thumbnailUrl;
-            this.bg(this.storeEventSnapshot(h, await earlierImage, typeof url === 'string' && url ? url : undefined));
+            const { cipher, payload } = e as { cipher?: unknown; payload?: unknown };
+            // names only: the values can hold addresses and serial numbers
+            const fields = Object.keys((payload as Record<string, unknown> | undefined) ?? {}).join(', ');
+            this.bg(
+                this.storeEventSnapshot(
+                    h,
+                    await earlierImage,
+                    typeof url === 'string' && url ? url : undefined,
+                    `cipher ${typeof cipher === 'number' ? cipher : typeof cipher}, event fields: ${fields || 'none'}`,
+                ),
+            );
         }
     }
 
@@ -935,7 +948,10 @@ class EufyNext extends utils.Adapter {
 
     /** Counts events and pictures, to tell which of two is the newer one. */
     private snapshotSequence = 0;
-    /** The picture stored last per device; a late thumbnail must not replace a newer picture. */
+    /**
+     * The picture stored last per device; a late thumbnail must not replace a newer picture. Stills the adapter takes
+     * from a livestream on its own are not in here: the thumbnail of an event replaces them.
+     */
     private readonly savedSnapshots = new Map<string, { sequence: number; image: Buffer }>();
     /** Address of the last event thumbnail stored per device: several events can name the same one. */
     private readonly storedThumbnailUrl = new Map<string, string>();
@@ -956,8 +972,14 @@ class EufyNext extends utils.Adapter {
      * @param h the device
      * @param earlier the picture the SDK already held when the event arrived
      * @param url the thumbnail address named by the event
+     * @param about what the event says about its thumbnail, for the log
      */
-    private async storeEventSnapshot(h: DeviceHandle, earlier: unknown, url: string | undefined): Promise<void> {
+    private async storeEventSnapshot(
+        h: DeviceHandle,
+        earlier: unknown,
+        url: string | undefined,
+        about: string,
+    ): Promise<void> {
         if (typeof this.capObject(h, 'camera')?.snapshotStored !== 'function') {
             return;
         }
@@ -981,6 +1003,7 @@ class EufyNext extends utils.Adapter {
             await this.saveSnapshot(h, result.image, sequence);
         } else if (result.failure && url) {
             this.log.info(`${h.manifest.name}: the event's thumbnail could not be loaded (${result.failure})`);
+            this.log.debug(`${h.sn}: event without a readable thumbnail: ${about}`);
         } else if (result.failure && !earlier && !this.savedSnapshots.has(h.sn) && !this.thumbnailHinted.has(h.sn)) {
             this.thumbnailHinted.add(h.sn);
             this.log.info(
@@ -989,6 +1012,8 @@ class EufyNext extends utils.Adapter {
             );
         } else if (result.failure) {
             this.log.debug(`No event thumbnail for ${h.sn}: ${result.failure}`);
+        } else if (!this.unloading) {
+            this.log.debug(`${h.sn}: event thumbnail not needed any more, a newer picture is stored`);
         }
     }
 
@@ -1034,6 +1059,10 @@ class EufyNext extends utils.Adapter {
 
     private async saveSnapshot(h: DeviceHandle, img: Buffer, sequence = ++this.snapshotSequence): Promise<void> {
         this.savedSnapshots.set(h.sn, { sequence, image: img });
+        await this.writeSnapshot(h, img);
+    }
+
+    private async writeSnapshot(h: DeviceHandle, img: Buffer): Promise<void> {
         await this.ensureFilesMeta();
         const file = `${h.oid}/snapshot.jpg`;
         await this.writeFileAsync(this.namespace, file, img);
@@ -1201,7 +1230,23 @@ class EufyNext extends utils.Adapter {
             throw new Error(`${capability}.${action} is not available on ${h.sn}`);
         }
         this.log.debug(`${h.sn}: ${capability}.${action}(${args.map(a => JSON.stringify(a)).join(', ')})`);
-        return await (fn as (...a: unknown[]) => unknown).apply(target, args);
+        const call = async (): Promise<unknown> => await (fn as (...a: unknown[]) => unknown).apply(target, args);
+        // saving or deleting a preset twice is not the same as doing it once
+        return await (capability === 'ptz' && !/save|delete/i.test(action) ? this.repeatIfClosed(h, call) : call());
+    }
+
+    /** Run a PTZ command, once more when the connection to the camera closed before it was answered. */
+    private async repeatIfClosed<T>(h: DeviceHandle, call: () => Promise<T>): Promise<T> {
+        try {
+            return await call();
+        } catch (e) {
+            if (this.unloading || !/data channel closed/.test(errText(e))) {
+                throw e;
+            }
+            this.log.debug(`${h.sn}: ${errText(e)} — sending the PTZ command once more`);
+            await this.delay(PTZ_RETRY_MS);
+            return await call();
+        }
     }
 
     // ----------------------------------------------------------------------------------------------------
@@ -1447,7 +1492,7 @@ class EufyNext extends utils.Adapter {
                     snapshotTimer = this.setTimeout(() => {
                         void server
                             .frame(stream)
-                            .then(jpg => (jpg.length ? this.saveSnapshot(h, jpg) : undefined))
+                            .then(jpg => (jpg.length ? this.writeSnapshot(h, jpg) : undefined))
                             .catch(e => this.log.debug(`No frame from go2rtc for ${h.sn}: ${errText(e)}`));
                     }, 4000);
                 }
@@ -1531,7 +1576,8 @@ class EufyNext extends utils.Adapter {
             throw new Error(`${capAccessor}.${name} is not available on ${h.sn}`);
         }
         this.log.debug(`${h.sn}: ${capAccessor}.${name}(${args.map(a => JSON.stringify(a)).join(', ')})`);
-        await (fn as (...a: unknown[]) => unknown).apply(obj, args);
+        const call = async (): Promise<unknown> => await (fn as (...a: unknown[]) => unknown).apply(obj, args);
+        await (capAccessor === 'ptz' ? this.repeatIfClosed(h, call) : call());
     }
 
     /** Write a read value: the stateful action bound to it, else its setter, else the flat property writer. */

@@ -419,9 +419,13 @@ export interface LiveSessionOptions {
     target: string;
     /** Stop after this many ms (0 = never). */
     maxDurationMs: number;
-    /** How long to collect frames to learn whether audio comes along before ffmpeg starts. */
+    /** How long to wait for the camera's sound at most before ffmpeg starts; it starts at once when sound arrives. */
     audioProbeMs?: number;
-    /** Give up when no video keyframe arrives within this time. */
+    /**
+     * Give up when no video keyframe arrives within this time. The default is longer than the SDK's own deadline
+     * (25 s): when the SDK gives up, it ends the camera stream, so the next start gets a new one. After a stop from
+     * here it would keep the stuck stream for another 8 s and hand it to the next start.
+     */
     firstFrameTimeoutMs?: number;
     /**
      * Resolves true once the player side really has the stream (go2rtc reports a producer). Polled after ffmpeg
@@ -490,7 +494,7 @@ export class LiveSession {
                 if (!this.started) {
                     this.end('no video keyframe from the camera', true);
                 }
-            }, o.firstFrameTimeoutMs ?? 20_000),
+            }, o.firstFrameTimeoutMs ?? 27_000),
         );
         if (this.deadline) {
             this.timerHandles.push(this.timers.set(() => this.end('maximum duration reached'), o.maxDurationMs));
@@ -514,7 +518,9 @@ export class LiveSession {
                 return;
             }
             this.videoCodec = f.codec;
-            this.timerHandles.push(this.timers.set(() => this.startFfmpeg(), this.o.audioProbeMs ?? 1500));
+            // ffmpeg's inputs are fixed once it runs, so wait for the sound first (`onAudio` ends the wait early)
+            const probeMs = this.o.audio === false ? 0 : (this.o.audioProbeMs ?? 1500);
+            this.timerHandles.push(this.timers.set(() => this.startFfmpeg(), probeMs));
         }
         this.stats.video++;
         if (f.keyframe) {
@@ -545,6 +551,7 @@ export class LiveSession {
             this.stats.audio++;
             this.lastAudioAt = Date.now();
             this.write('a', f.data);
+            this.startFfmpeg(); // no-op once it runs
         }
     }
 
