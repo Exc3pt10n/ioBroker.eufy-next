@@ -11,6 +11,10 @@ Manufacturer: [eufy (Anker Innovations)](https://www.eufy.com/). German descript
 
 > Independent and unofficial. Not affiliated with, endorsed by, or sponsored by Anker Innovations or eufy.
 
+> **Note:** For eufy devices that connect via P2P, for example through a HomeBase, there is also the adapter
+> [eusec](https://github.com/iobroker-community-adapters/ioBroker.eusec). Both adapters can be installed in parallel.
+> Cameras that use WebRTC without a HomeBase, such as the eufyCam S4 (T8172), need eufy-next for the livestream.
+
 ## Availability
 
 The adapter is part of the ioBroker *Beta (latest)* repository and is published on npm as `iobroker.eufy-next`.
