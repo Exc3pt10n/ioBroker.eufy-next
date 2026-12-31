@@ -35,6 +35,7 @@ import {
 } from './lib/mapping';
 import { Go2rtcBinary, hasGo2rtcFor } from './lib/go2rtc-binary';
 import {
+    type AudioProfile,
     type Go2rtcOptions,
     type LiveConsumerLike,
     type TimerApi,
@@ -79,6 +80,17 @@ interface DeviceHandle {
 }
 
 /** A livestream being started, until its session exists; `cancelled` when it was stopped before that. */
+/** What a start that follows another one has to know. */
+interface LiveFollowUp {
+    /** How many starts in a row the camera did not deliver for. */
+    retries: number;
+    delayMs: number;
+    /** How often the stream was opened again after it had stalled. */
+    reopened: number;
+    /** When the maximum duration of the first start ends. */
+    until?: number;
+}
+
 interface PendingStart {
     cancelled: boolean;
 }
@@ -98,8 +110,20 @@ const SNAPSHOT_EVENTS = new Set([
     'dogDetected',
 ]);
 
-/** Pause before a livestream start that failed is tried once more. */
-const LIVE_RETRY_MS = 1000;
+/** Pauses before a livestream start that failed is tried again, one entry per further attempt. */
+const LIVE_RETRY_MS = [250, 1000];
+/** Only a start that failed sooner than this (the camera refused it) is worth the last attempt. */
+const LIVE_QUICK_FAILURE_MS = 10_000;
+
+/**
+ * Pause before a livestream that stopped sending pictures is opened again. The SDK keeps a camera stream for 8 s after
+ * it was left and would hand the stuck one to a start before that.
+ */
+const LIVE_REOPEN_MS = 9000;
+/** How often one livestream is opened again. */
+const LIVE_REOPEN_MAX = 3;
+/** After that a stream with long pauses is left running, and only one without any picture for this long ends. */
+const LIVE_LAST_STALL_MS = 30_000;
 
 /** Pause before a PTZ command is sent again after the connection to the camera closed under it. */
 const PTZ_RETRY_MS = 500;
@@ -133,6 +157,8 @@ class EufyNext extends utils.Adapter {
     /** Livestreams being started (or waiting for their second attempt), by serial. */
     private readonly liveStarts = new Map<string, PendingStart>();
     private go2rtcIdleTimer?: ioBroker.Timeout;
+    /** The sound of each camera, as its last livestream had it. */
+    private readonly audioProfiles = new Map<string, AudioProfile>();
     /** P2P id by serial, of every device on the account: thumbnails are encrypted with their station's. */
     private readonly p2pDids = new Map<string, string>();
     private ffmpegBin?: string;
@@ -614,15 +640,15 @@ class EufyNext extends utils.Adapter {
 
         if (wantsImage) {
             const url = (e as { thumbnailUrl?: unknown }).thumbnailUrl;
-            const { cipher, payload } = e as { cipher?: unknown; payload?: unknown };
+            const { cipher } = e as { cipher?: unknown };
             // names only: the values can hold addresses and serial numbers
-            const fields = Object.keys((payload as Record<string, unknown> | undefined) ?? {}).join(', ');
+            const fields = Object.keys(e).join(', ');
             this.bg(
                 this.storeEventSnapshot(
                     h,
                     await earlierImage,
                     typeof url === 'string' && url ? url : undefined,
-                    `cipher ${typeof cipher === 'number' ? cipher : typeof cipher}, event fields: ${fields || 'none'}`,
+                    `cipher ${typeof cipher === 'number' ? cipher : typeof cipher}, event fields: ${fields}`,
                 ),
             );
         }
@@ -1396,9 +1422,9 @@ class EufyNext extends utils.Adapter {
      * Start a camera's livestream.
      *
      * @param h the camera
-     * @param retry this is the second attempt after a start the camera did not answer
+     * @param followUp set when the adapter starts the stream again on its own
      */
-    private async startLive(h: DeviceHandle, retry = false): Promise<void> {
+    private async startLive(h: DeviceHandle, followUp?: LiveFollowUp): Promise<void> {
         if (this.liveSessions.has(h.sn) || this.liveStarts.has(h.sn)) {
             this.log.info(`${h.manifest.name}: livestream already running`);
             return;
@@ -1410,11 +1436,11 @@ class EufyNext extends utils.Adapter {
             this.go2rtcIdleTimer = undefined;
         }
         try {
-            if (retry) {
-                await this.delay(LIVE_RETRY_MS);
+            if (followUp) {
+                await this.delay(followUp.delayMs);
             }
             if (!pending.cancelled) {
-                await this.startLiveSession(h, pending, retry);
+                await this.startLiveSession(h, pending, followUp);
             }
         } catch (e) {
             await this.setLiveError(h, errText(e));
@@ -1439,7 +1465,7 @@ class EufyNext extends utils.Adapter {
         }, GO2RTC_IDLE_MS);
     }
 
-    private async startLiveSession(h: DeviceHandle, pending: PendingStart, retry: boolean): Promise<void> {
+    private async startLiveSession(h: DeviceHandle, pending: PendingStart, followUp?: LiveFollowUp): Promise<void> {
         const server = this.go2rtcServer();
         const opts = this.go2rtcOpts;
         if (!server || !opts) {
@@ -1470,14 +1496,26 @@ class EufyNext extends utils.Adapter {
             return;
         }
         const maxSec = clampNumber(this.config.liveMaxDurationSec, 0, 86_400, 120);
+        const until = followUp?.until ?? (maxSec ? Date.now() + maxSec * 1000 : undefined);
+        const reopened = followUp?.reopened ?? 0;
         let snapshotTimer: ioBroker.Timeout | undefined;
         let playable = false;
+        const startedAt = Date.now();
         const session = new LiveSession(consumer, {
             stream,
             ffmpeg: opts.ffmpeg,
             target: pushUrl(opts, stream),
-            maxDurationMs: Math.min(maxSec * 1000, MAX_TIMER_MS),
+            maxDurationMs: until ? Math.min(Math.max(until - Date.now(), 1), MAX_TIMER_MS) : 0,
             audio: this.config.liveAudio !== false,
+            stallMs: reopened < LIVE_REOPEN_MAX ? undefined : LIVE_LAST_STALL_MS,
+            audioProfile: this.audioProfiles.get(h.sn),
+            onAudioProfile: p => {
+                if (p) {
+                    this.audioProfiles.set(h.sn, p);
+                } else {
+                    this.audioProfiles.delete(h.sn);
+                }
+            },
             log: { debug: m => this.log.debug(m), info: m => this.log.info(m), warn: m => this.log.warn(m) },
             timers: this.adapterTimers(),
             // only report the stream once go2rtc really has it, so a player opened on `active` never finds it empty
@@ -1497,7 +1535,10 @@ class EufyNext extends utils.Adapter {
                     }, 4000);
                 }
             },
-            onEnded: (reason, retryable) => {
+            onEnded: (reason, retryable, stalled) => {
+                const retries = followUp?.retries ?? 0;
+                const tryAgain =
+                    retries < LIVE_RETRY_MS.length && (!retries || Date.now() - startedAt < LIVE_QUICK_FAILURE_MS);
                 if (snapshotTimer) {
                     this.clearTimeout(snapshotTimer);
                 }
@@ -1505,11 +1546,33 @@ class EufyNext extends utils.Adapter {
                     this.liveSessions.delete(h.sn);
                 }
                 this.bg(this.setLiveStates(h, undefined));
-                if (playable || reason === 'stopped' || reason === 'adapter stopping') {
+                if (playable && stalled && !this.unloading) {
+                    if (reopened < LIVE_REOPEN_MAX && (!until || until - Date.now() > 2 * LIVE_REOPEN_MS)) {
+                        this.log.info(`${h.manifest.name}: livestream stalled (${reason}) — opening it again`);
+                        this.bg(
+                            this.startLive(h, {
+                                retries: 0,
+                                delayMs: LIVE_REOPEN_MS,
+                                reopened: reopened + 1,
+                                until,
+                            }),
+                        );
+                    } else {
+                        this.log.warn(`${h.manifest.name}: livestream ended (${reason})`);
+                        this.bg(this.setLiveError(h, reason));
+                    }
+                } else if (playable || reason === 'stopped' || reason === 'adapter stopping') {
                     this.log.info(`${h.manifest.name}: livestream ended (${reason})`);
-                } else if (retryable && !retry && !this.unloading) {
-                    this.log.info(`${h.manifest.name}: livestream did not start (${reason}) — trying once more`);
-                    this.bg(this.startLive(h, true));
+                } else if (retryable && tryAgain && !this.unloading) {
+                    this.log.info(`${h.manifest.name}: livestream did not start (${reason}) — trying again`);
+                    this.bg(
+                        this.startLive(h, {
+                            retries: retries + 1,
+                            delayMs: stalled ? LIVE_REOPEN_MS : LIVE_RETRY_MS[retries],
+                            reopened,
+                            until: followUp?.until,
+                        }),
+                    );
                 } else {
                     // never became playable: a failed start — tell the user (and visualisations) why
                     this.log.warn(`${h.manifest.name}: livestream could not be started (${reason})`);

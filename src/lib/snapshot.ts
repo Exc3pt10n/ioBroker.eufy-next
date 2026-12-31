@@ -42,6 +42,14 @@ export function completeJpeg(data: Buffer): Buffer | undefined {
     return data.subarray(0, end + 2);
 }
 
+/** The SDK's download errors carry the HTTP status or the kind of failure next to a general message. */
+function downloadError(e: unknown): string {
+    const { status, mediaFailure } = (e ?? {}) as { status?: unknown; mediaFailure?: unknown };
+    const detail = typeof status === 'number' ? `HTTP ${status}` : mediaFailure;
+    const message = e instanceof Error ? e.message : String(e);
+    return typeof detail === 'string' ? `${message} (${detail})` : message;
+}
+
 /** Wait for the picture of one event. */
 export async function waitForEventImage(o: EventImageOptions): Promise<EventImageResult> {
     let failure = 'no thumbnail arrived';
@@ -75,14 +83,17 @@ export async function waitForEventImage(o: EventImageOptions): Promise<EventImag
             if (image) {
                 return { image };
             }
-            failure = `not a complete JPEG (${data.length} bytes, begins ${data.subarray(0, 16).toString('hex')})`;
+            const hex = (part: Buffer): string => part.toString('hex');
+            failure =
+                `not a complete JPEG (${data.length} bytes, begins ${hex(data.subarray(0, 16))}, ` +
+                `ends ${hex(data.subarray(-16))})`;
             if (unreadable?.equals(data)) {
                 o.debug(`event thumbnail after ${at / 1000} s: the same unreadable data again, giving up`);
                 break; // complete, but in a format nobody here can read: waiting does not change it
             }
             unreadable = data;
         } catch (e) {
-            failure = e instanceof Error ? e.message : String(e);
+            failure = downloadError(e);
         }
         o.debug(`event thumbnail after ${at / 1000} s: ${failure}`);
     }

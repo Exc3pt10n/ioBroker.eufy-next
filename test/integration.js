@@ -70,7 +70,7 @@ tests.integration(path.join(__dirname, ".."), {
                         liveRtspPort: LIVE_PORT + 1,
                         liveWebrtcPort: LIVE_PORT + 2,
                         // long enough for a slow start at 3 fps plus the checks below (Windows needed ~4 s to start)
-                        liveMaxDurationSec: 15,
+                        liveMaxDurationSec: 30,
                     },
                 });
                 // an object an older version generated for a write the device has no evidence for
@@ -91,6 +91,8 @@ tests.integration(path.join(__dirname, ".."), {
                 const ffmpeg = require("ffmpeg-static");
                 const h264 = path.join(os.tmpdir(), "eufy-next-test.h264");
                 const aac = path.join(os.tmpdir(), "eufy-next-test.aac");
+                const stall = path.join(os.tmpdir(), "eufy-next-test.stall");
+                fs.rmSync(stall, { force: true });
                 execFileSync(ffmpeg, ["-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=15",
                     "-t", "4", "-c:v", "libx264", "-g", "3", "-pix_fmt", "yuv420p", "-x264-params", "aud=1", "-f", "h264", h264]);
                 execFileSync(ffmpeg, ["-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=16000",
@@ -101,6 +103,7 @@ tests.integration(path.join(__dirname, ".."), {
                     FAKE_SDK_LOG: logFile,
                     FAKE_SDK_H264: h264,
                     FAKE_SDK_AAC: aac,
+                    FAKE_SDK_STALL: stall,
                     // like a battery camera: few frames per second, so ffmpeg needs a while before go2rtc has data
                     FAKE_SDK_FPS: "3",
                     // and sound in bursts with long pauses (a browser player froze on that before silence was filled in)
@@ -218,7 +221,7 @@ tests.integration(path.join(__dirname, ".."), {
                 if ((await st(`${P}.livestream.active`))?.val !== false) throw new Error("livestream active before start");
                 await harness.states.setStateAsync(`${P}.livestream.start`, { val: true, ack: false });
                 await waitFor(async () => (await st(`${P}.livestream.active`))?.val === true, "livestream active", 30_000);
-                if (!sent().some((e) => e.type === "liveFailed")) throw new Error("the first start did not fail as intended");
+                if (sent().filter((e) => e.type === "liveFailed").length !== 2) throw new Error("two starts did not fail as intended");
                 const url = (await st(`${P}.livestream.url`)).val;
                 if (url !== `http://127.0.0.1:${LIVE_PORT}/stream.html?src=T8420FAKE0001`) throw new Error(`url ${url}`);
                 if ((await st(`${P}.livestream.rtsp`)).val !== `rtsp://127.0.0.1:${LIVE_PORT + 1}/T8420FAKE0001`) throw new Error("rtsp url");
@@ -264,14 +267,17 @@ tests.integration(path.join(__dirname, ".."), {
                 if ((await st(`${P}.livestream.url`)).val !== "") throw new Error("url not cleared after stop");
                 await waitFor(() => sent().some((e) => e.type === "liveStop"), "camera consumer released");
 
-                // maximum duration (15 s in this test) ends a stream on its own
+                // a stream that stalls is opened again, and the maximum duration (30 s in this test) covers both parts
                 const t0 = Date.now();
                 await harness.states.setStateAsync(`${P}.livestream.start`, { val: true, ack: false });
                 await waitFor(async () => (await st(`${P}.livestream.active`))?.val === true, "second livestream", 30_000);
+                fs.writeFileSync(stall, "");
+                await waitFor(async () => (await st(`${P}.livestream.active`))?.val === false, "stalled stream noticed", 10_000);
+                await waitFor(async () => (await st(`${P}.livestream.active`))?.val === true, "stalled stream opened again", 20_000);
                 await waitFor(async () => (await st(`${P}.livestream.active`))?.val === false, "stop at maximum duration", 30_000);
                 const took = Date.now() - t0;
-                if (took < 14_000) throw new Error(`stopped too early (${took} ms)`);
-                if (sent().filter((e) => e.type === "liveStop").length !== 2) throw new Error("second consumer not released");
+                if (took < 29_000) throw new Error(`stopped too early (${took} ms)`);
+                if (sent().filter((e) => e.type === "liveStop").length !== 3) throw new Error("not every consumer was released");
             });
         });
     },

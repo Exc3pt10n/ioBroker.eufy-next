@@ -45,6 +45,11 @@ test("a thumbnail that never comes ends with the reason", async () => {
     assert.equal(r.at, 60_000);
 });
 
+test("a failed download names the HTTP status", async () => {
+    const e = Object.assign(new Error("Media download failed"), { mediaFailure: "http-status", status: 404 });
+    assert.equal((await run(() => ({ download: () => Promise.reject(e) }))).failure, "Media download failed (HTTP 404)");
+});
+
 test("the same unreadable data twice ends the attempts early", async () => {
     let calls = 0;
     const r = await run(() => ({ download: () => (calls++, Promise.resolve(Buffer.from("encrypted"))) }));

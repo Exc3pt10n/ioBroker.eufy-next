@@ -413,6 +413,16 @@ export interface LiveConsumerLike {
     on: LiveOn;
 }
 
+/** How often `ready` is asked. */
+const READY_POLL_MS = 100;
+
+/** What a camera's sound looks like; learned once, it lets the next stream start without waiting for the sound. */
+export interface AudioProfile {
+    codec: 'aac-lc' | 'g711a';
+    frameMs: number;
+    silence: Buffer;
+}
+
 export interface LiveSessionOptions {
     stream: string;
     ffmpeg: string;
@@ -434,6 +444,12 @@ export interface LiveSessionOptions {
     ready?: () => Promise<boolean>;
     /** Give up when `ready` does not turn true within this time after ffmpeg started. */
     readyTimeoutMs?: number;
+    /** End the stream when the camera sends no picture for this long (default 5 s). */
+    stallMs?: number;
+    /** The sound this camera sent in an earlier stream. */
+    audioProfile?: AudioProfile;
+    /** Called when the camera's sound is known and differs from `audioProfile`. */
+    onAudioProfile?: (profile: AudioProfile | undefined) => void;
     /** Pass the camera's sound on (default true). Without it the stream is video only. */
     audio?: boolean;
     log: LiveLogger;
@@ -442,9 +458,10 @@ export interface LiveSessionOptions {
     onActive: () => void;
     /**
      * Called once, whenever and however the session ends. `retryable`: the camera did not deliver, so another start
-     * may succeed (not after a stop, an unsupported codec or a failure of ffmpeg/go2rtc on this host).
+     * may succeed (not after a stop, an unsupported codec or a failure of ffmpeg/go2rtc on this host). `stalled`: the
+     * stream was open, but no pictures came any more.
      */
-    onEnded: (reason: string, retryable: boolean) => void;
+    onEnded: (reason: string, retryable: boolean, stalled: boolean) => void;
 }
 
 /**
@@ -466,8 +483,11 @@ export class LiveSession {
     private silence?: Buffer;
     private audioFrameMs = 64;
     private lastAudioAt = 0;
+    private lastVideoAt = 0;
+    private audioHeard = false;
     private audioTick?: unknown;
-    private stats = { video: 0, keyframes: 0, audio: 0, silence: 0 };
+    private stallTick?: unknown;
+    private stats = { video: 0, keyframes: 0, audio: 0, silence: 0, longestPauseMs: 0 };
     private readonly timers: TimerApi;
     private deadline = 0;
 
@@ -519,10 +539,18 @@ export class LiveSession {
             }
             this.videoCodec = f.codec;
             // ffmpeg's inputs are fixed once it runs, so wait for the sound first (`onAudio` ends the wait early)
-            const probeMs = this.o.audio === false ? 0 : (this.o.audioProbeMs ?? 1500);
+            const known = this.o.audio === false ? undefined : this.o.audioProfile;
+            if (known) {
+                this.audioCodec = known.codec;
+                this.audioFrameMs = known.frameMs;
+                this.silence = known.silence;
+            }
+            const probeMs = known || this.o.audio === false ? 0 : (this.o.audioProbeMs ?? 1500);
             this.timerHandles.push(this.timers.set(() => this.startFfmpeg(), probeMs));
         }
         this.stats.video++;
+        this.notePause();
+        this.lastVideoAt = Date.now();
         if (f.keyframe) {
             this.stats.keyframes++;
         }
@@ -547,12 +575,29 @@ export class LiveSession {
                 );
             }
         }
+        if (!this.audioHeard && (f.codec === 'aac-lc' || f.codec === 'g711a')) {
+            this.audioHeard = true;
+            this.reportAudioProfile(f.codec, f.data);
+        }
         if (f.codec === this.audioCodec) {
             this.stats.audio++;
             this.lastAudioAt = Date.now();
             this.write('a', f.data);
             this.startFfmpeg(); // no-op once it runs
         }
+    }
+
+    /** Tell the owner what this camera's sound looks like, when it did not know or knew something else. */
+    private reportAudioProfile(codec: 'aac-lc' | 'g711a', data: Buffer): void {
+        const known = this.o.audioProfile;
+        const silence = codec === 'aac-lc' ? silentAdtsFrame(data) : Buffer.alloc(1024, 0xd5);
+        if (known?.codec === codec && silence?.equals(known.silence)) {
+            return;
+        }
+        // without silence to fill in, ffmpeg would wait for the first real sound: nothing worth remembering
+        this.o.onAudioProfile?.(
+            silence ? { codec, silence, frameMs: codec === 'aac-lc' ? audioFrameMs(data) : 64 } : undefined,
+        );
     }
 
     private write(kind: 'v' | 'a', data: Buffer): void {
@@ -598,6 +643,7 @@ export class LiveSession {
             this.scheduleSilence();
         }
         this.started = true;
+        this.watchVideo();
         this.waitReady(Date.now() + (this.o.readyTimeoutMs ?? 20_000));
     }
 
@@ -622,6 +668,26 @@ export class LiveSession {
         }, this.audioFrameMs);
     }
 
+    /** Remember the longest time without a picture: the log then tells a choppy stream from one that stopped. */
+    private notePause(): void {
+        if (this.lastVideoAt) {
+            this.stats.longestPauseMs = Math.max(this.stats.longestPauseMs, Date.now() - this.lastVideoAt);
+        }
+    }
+
+    /**
+     * End the stream when the camera stops sending pictures without closing it. Nothing else notices: the silence
+     * filled in for missing sound keeps ffmpeg and go2rtc going.
+     */
+    private watchVideo(): void {
+        const left = this.lastVideoAt + (this.o.stallMs ?? 5000) - Date.now();
+        if (left <= 0) {
+            this.end('the camera sends no more pictures', true, true);
+            return;
+        }
+        this.stallTick = this.timers.set(() => this.watchVideo(), left);
+    }
+
     /** Poll `ready` until the player side has the stream, then report the session active. */
     private waitReady(deadline: number): void {
         if (this.ended) {
@@ -639,14 +705,14 @@ export class LiveSession {
                 } else if (Date.now() > deadline) {
                     this.end('the player received no data from the camera (go2rtc has no stream)');
                 } else {
-                    this.timerHandles.push(this.timers.set(() => this.waitReady(deadline), 250));
+                    this.timerHandles.push(this.timers.set(() => this.waitReady(deadline), READY_POLL_MS));
                 }
             },
             () => {
                 if (Date.now() > deadline) {
                     this.end('go2rtc did not answer');
                 } else if (!this.ended) {
-                    this.timerHandles.push(this.timers.set(() => this.waitReady(deadline), 250));
+                    this.timerHandles.push(this.timers.set(() => this.waitReady(deadline), READY_POLL_MS));
                 }
             },
         );
@@ -657,7 +723,7 @@ export class LiveSession {
         this.end(reason);
     }
 
-    private end(reason: string, retryable = false): void {
+    private end(reason: string, retryable = false, stalled = false): void {
         if (this.ended) {
             return;
         }
@@ -665,13 +731,17 @@ export class LiveSession {
         for (const t of this.timerHandles) {
             this.timers.clear(t);
         }
-        if (this.audioTick !== undefined) {
-            this.timers.clear(this.audioTick);
+        for (const t of [this.audioTick, this.stallTick]) {
+            if (t !== undefined) {
+                this.timers.clear(t);
+            }
         }
+        this.notePause();
         const st = this.stats;
         this.o.log.debug(
             `[${this.o.stream}] ${st.video} video frames (${st.keyframes} keyframes), ${st.audio} audio frames` +
-                `${this.audioCodec ? ` (${this.audioCodec})` : ''}, ${st.silence} silence frames filled in`,
+                `${this.audioCodec ? ` (${this.audioCodec})` : ''}, ${st.silence} silence frames filled in, ` +
+                `longest pause without a picture ${(st.longestPauseMs / 1000).toFixed(1)} s`,
         );
         this.pending = [];
         try {
@@ -687,6 +757,6 @@ export class LiveSession {
             proc.once('exit', () => this.timers.clear(kill));
             proc.kill('SIGTERM');
         }
-        this.o.onEnded(reason, retryable && !this.playable);
+        this.o.onEnded(reason, retryable && !this.playable, stalled);
     }
 }
