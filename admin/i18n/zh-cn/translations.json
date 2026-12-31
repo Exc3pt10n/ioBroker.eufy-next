@@ -54,5 +54,9 @@
     "Verbose SDK logging (info/warn of the SDK in the ioBroker log)": "详细 SDK 日志（在 ioBroker 日志中显示 SDK 的 info/warn）",
     "Livestream with sound (pauses in the camera's sound are filled with silence)": "带声音的直播（摄像头声音的停顿以静音填充）",
     "Listen on address": "监听地址",
-    "Address of this host the player, RTSP and WebRTC listen on; 0.0.0.0 = all interfaces": "播放器、RTSP 和 WebRTC 在本主机上监听的地址；0.0.0.0 = 所有接口"
+    "Address of this host the player, RTSP and WebRTC listen on; 0.0.0.0 = all interfaces": "播放器、RTSP 和 WebRTC 在本主机上监听的地址；0.0.0.0 = 所有接口",
+    "End when nobody is watching (seconds, 0 = never)": "无人观看时结束（秒，0 = 从不）",
+    "Ends a livestream this long after the last player was closed": "最后一个播放器关闭后经过此时间结束直播",
+    "Length of a clip (seconds)": "片段长度（秒）",
+    "Recorded with <serial>.clip.record": "通过 <serial>.clip.record 录制"
 }

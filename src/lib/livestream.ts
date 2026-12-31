@@ -260,6 +260,9 @@ export class Go2rtcServer {
         return this.opts.timers ?? nodeTimers;
     }
 
+    /** Pictures the adapter is taking right now. */
+    private ownFrames = 0;
+
     public get running(): boolean {
         return !!this.proc && this.proc.exitCode === null;
     }
@@ -341,10 +344,19 @@ export class Go2rtcServer {
         }
     }
 
+    private apiUrl(path: string): string {
+        const host = this.opts.https ? '127.0.0.1' : localHost(this.opts);
+        return `http://${host}:${internalApiPort(this.opts)}${path}`;
+    }
+
+    /** The stream as MP4, beginning with a keyframe, for programs on this host. */
+    public mp4Url(stream: string): string {
+        return this.apiUrl(`/api/stream.mp4?src=${encodeURIComponent(stream)}`);
+    }
+
     /** Call go2rtc's API on loopback. */
     public async api(path: string, method = 'GET'): Promise<Response> {
-        const host = this.opts.https ? '127.0.0.1' : localHost(this.opts);
-        const res = await fetch(`http://${host}:${internalApiPort(this.opts)}${path}`, {
+        const res = await fetch(this.apiUrl(path), {
             method,
             signal: AbortSignal.timeout(5000),
         });
@@ -365,8 +377,25 @@ export class Go2rtcServer {
 
     /** A JPEG of the stream's current picture (go2rtc decodes it with ffmpeg). */
     public async frame(stream: string): Promise<Buffer> {
-        const res = await this.api(`/api/frame.jpeg?src=${encodeURIComponent(stream)}`);
-        return Buffer.from(await res.arrayBuffer());
+        this.ownFrames++;
+        try {
+            const res = await this.api(`/api/frame.jpeg?src=${encodeURIComponent(stream)}`);
+            return Buffer.from(await res.arrayBuffer());
+        } finally {
+            this.ownFrames--;
+        }
+    }
+
+    /** How many players have the stream open; undefined while the adapter itself takes a picture (it counts too). */
+    public async viewers(stream: string): Promise<number | undefined> {
+        if (this.ownFrames) {
+            return undefined;
+        }
+        const all = (await (await this.api('/api/streams')).json()) as Record<
+            string,
+            { consumers?: unknown[] | null } | undefined
+        >;
+        return this.ownFrames ? undefined : (all[stream]?.consumers?.length ?? 0);
     }
 
     public async stop(): Promise<void> {
@@ -415,6 +444,8 @@ export interface LiveConsumerLike {
 
 /** How often `ready` is asked. */
 const READY_POLL_MS = 100;
+/** How often the players of a stream are counted. */
+const VIEWER_POLL_MS = 3000;
 
 /** What a camera's sound looks like; learned once, it lets the next stream start without waiting for the sound. */
 export interface AudioProfile {
@@ -446,6 +477,10 @@ export interface LiveSessionOptions {
     readyTimeoutMs?: number;
     /** End the stream when the camera sends no picture for this long (default 5 s). */
     stallMs?: number;
+    /** End the stream this long after the last player left it (0 or absent = never). */
+    idleMs?: number;
+    /** How many players have the stream open; undefined when that is not known at the moment. */
+    viewers?: () => Promise<number | undefined>;
     /** The sound this camera sent in an earlier stream. */
     audioProfile?: AudioProfile;
     /** Called when the camera's sound is known and differs from `audioProfile`. */
@@ -487,6 +522,7 @@ export class LiveSession {
     private audioHeard = false;
     private audioTick?: unknown;
     private stallTick?: unknown;
+    private viewerTick?: unknown;
     private stats = { video: 0, keyframes: 0, audio: 0, silence: 0, longestPauseMs: 0 };
     private readonly timers: TimerApi;
     private deadline = 0;
@@ -523,6 +559,10 @@ export class LiveSession {
 
     public get active(): boolean {
         return this.playable && !this.ended;
+    }
+
+    public get codec(): 'h264' | 'h265' | undefined {
+        return this.videoCodec;
     }
 
     private onVideo(f: { keyframe: boolean; codec: string; data: Buffer }): void {
@@ -688,6 +728,37 @@ export class LiveSession {
         this.stallTick = this.timers.set(() => this.watchVideo(), left);
     }
 
+    /**
+     * End the stream when its last player has left. A stream nobody has opened yet is left alone: it may be meant for
+     * a still, a script or a player that takes its time.
+     */
+    private watchViewers(lastSeenAt?: number): void {
+        const { viewers, idleMs } = this.o;
+        if (!viewers || !idleMs) {
+            return;
+        }
+        this.viewerTick = this.timers.set(
+            () => {
+                viewers()
+                    .catch(() => undefined) // go2rtc is busy: ask again
+                    .then(count => {
+                        if (this.ended) {
+                            return;
+                        }
+                        if (count === 0 && lastSeenAt !== undefined && Date.now() - lastSeenAt >= idleMs) {
+                            this.end('nobody is watching any more');
+                            return;
+                        }
+                        // an unknown count must not end the stream
+                        const seen = count || (count === undefined && lastSeenAt !== undefined);
+                        this.watchViewers(seen ? Date.now() : lastSeenAt);
+                    })
+                    .catch(e => this.o.log.warn(`[${this.o.stream}] ${String(e)}`));
+            },
+            Math.min(VIEWER_POLL_MS, idleMs),
+        );
+    }
+
     /** Poll `ready` until the player side has the stream, then report the session active. */
     private waitReady(deadline: number): void {
         if (this.ended) {
@@ -701,6 +772,7 @@ export class LiveSession {
                 }
                 if (ok) {
                     this.playable = true;
+                    this.watchViewers();
                     this.o.onActive();
                 } else if (Date.now() > deadline) {
                     this.end('the player received no data from the camera (go2rtc has no stream)');
@@ -731,7 +803,7 @@ export class LiveSession {
         for (const t of this.timerHandles) {
             this.timers.clear(t);
         }
-        for (const t of [this.audioTick, this.stallTick]) {
+        for (const t of [this.audioTick, this.stallTick, this.viewerTick]) {
             if (t !== undefined) {
                 this.timers.clear(t);
             }

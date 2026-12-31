@@ -71,6 +71,8 @@ tests.integration(path.join(__dirname, ".."), {
                         liveWebrtcPort: LIVE_PORT + 2,
                         // long enough for a slow start at 3 fps plus the checks below (Windows needed ~4 s to start)
                         liveMaxDurationSec: 30,
+                        liveIdleSec: 2,
+                        clipDurationSec: 3,
                     },
                 });
                 // an object an older version generated for a write the device has no evidence for
@@ -267,6 +269,15 @@ tests.integration(path.join(__dirname, ".."), {
                 if ((await st(`${P}.livestream.url`)).val !== "") throw new Error("url not cleared after stop");
                 await waitFor(() => sent().some((e) => e.type === "liveStop"), "camera consumer released");
 
+                // a clip without a running stream: one is started for it and ends with it
+                await harness.states.setStateAsync(`${P}.clip.record`, { val: true, ack: false });
+                await waitFor(async () => (await st(`${P}.clip.updated`))?.val, "clip recorded", 30_000);
+                const clip = fs.readFileSync((await st(`${P}.clip.path`)).val);
+                if (clip.toString("latin1", 4, 8) !== "ftyp" || clip.length < 5000) throw new Error(`clip: ${clip.length} bytes`);
+                if ((await st(`${P}.clip.url`)).val !== "/files/eufy-next.0/T8420FAKE0001/clip.mp4") throw new Error("clip url");
+                await waitFor(async () => (await st(`${P}.livestream.active`))?.val === false, "stream ended with the clip");
+                if ((await st(`${P}.clip.error`)).val !== "") throw new Error("clip error not empty");
+
                 // a stream that stalls is opened again, and the maximum duration (30 s in this test) covers both parts
                 const t0 = Date.now();
                 await harness.states.setStateAsync(`${P}.livestream.start`, { val: true, ack: false });
@@ -277,7 +288,7 @@ tests.integration(path.join(__dirname, ".."), {
                 await waitFor(async () => (await st(`${P}.livestream.active`))?.val === false, "stop at maximum duration", 30_000);
                 const took = Date.now() - t0;
                 if (took < 29_000) throw new Error(`stopped too early (${took} ms)`);
-                if (sent().filter((e) => e.type === "liveStop").length !== 3) throw new Error("not every consumer was released");
+                if (sent().filter((e) => e.type === "liveStop").length !== 4) throw new Error("not every consumer was released");
             });
         });
     },

@@ -52,6 +52,11 @@ anbietet (z. B. `camera.nightVision`, `battery.level`, `arming.mode`, `light.bri
   Der Stream endet nach der Höchstdauer (Standard 120 s), weil Akku-Kameras beim Streamen leerlaufen. Den Player-Port
   nur im Heimnetz nutzen und nicht ins Internet weiterleiten. Mit *Auf Adresse lauschen* lässt sich go2rtc auf eine
   Adresse des Hosts beschränken (Standard `0.0.0.0` = alle Schnittstellen).
+  20 Sekunden nach dem Schließen des letzten Players endet er von selbst (einstellbar, 0 = nie).
+- **Clips:** `clip.record` speichert die nächsten Sekunden einer Kamera (Standard 10 s) als MP4 mit Ton. Läuft kein
+  Livestream, startet der Adapter einen und beendet ihn danach. `clip.updated` ändert sich, wenn der Clip fertig ist;
+  `clip.path` ist die Datei auf dem ioBroker-Host, `clip.url` die Adresse im ioBroker-Dateisystem. Jeder neue Clip ersetzt
+  den letzten.
 - **Station:** `station.reboot` startet eine HomeBase oder eine Kamera ohne HomeBase neu; `station.p2pConnected` zeigt
   eine offene P2P-Sitzung (`false` ist der normale Ruhezustand).
 - **PTZ-Presets** (`ptz.presetGoto` …), 360°-Schwenk (`ptz.rotate360`) und Bewegungsverfolgung (`ptz.motionTracking`), **Schnellantworten** der Türklingel (`doorbell.quickResponse`) sowie
