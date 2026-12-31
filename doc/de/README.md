@@ -7,6 +7,11 @@ der englischen [README](../../README.md).
 
 > Unabhängiges, inoffizielles Projekt – nicht mit Anker Innovations oder eufy verbunden.
 
+> **Hinweis:** Für eufy-Geräte, die sich per P2P verbinden, zum Beispiel über eine HomeBase, gibt es auch den Adapter
+> [eusec](https://github.com/iobroker-community-adapters/ioBroker.eusec). Beide Adapter können parallel installiert
+> werden. Kameras, die ohne HomeBase WebRTC nutzen, etwa die eufyCam S4 (T8172), brauchen für den Livestream
+> eufy-next.
+
 ## Verfügbarkeit
 
 Der Adapter steht im ioBroker-Repository „Beta (latest)“ und wird über npm als `iobroker.eufy-next` verteilt.
