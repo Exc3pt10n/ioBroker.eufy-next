@@ -94,7 +94,8 @@ stops one minute after the last one. The player page plays via MSE/HLS (with sou
 
 - **Maximum duration** (default 120 s, tab *Livestream*): the stream ends on its own. Battery cameras drain while
   streaming, so keep it short; after that there is no automatic restart.
-- A start the camera does not answer is tried once more before `livestream.error` is set.
+- A start the camera does not answer is tried again before `livestream.error` is set: once, or twice when the camera
+  refused it at once.
 - When the camera stops sending pictures, `livestream.active` turns `false` and the adapter opens the stream again.
 - **Hostname**: the address put into the URLs. Empty = the host's first network address; set it if the player is
   opened from another device and that address is wrong.
@@ -188,8 +189,10 @@ Developer information: [DEVELOPMENT.md](DEVELOPMENT.md).
 
 - (Exc3pt10n) A livestream whose camera stops sending pictures without closing the stream is noticed after 5 s and
   opened again about 9 s later (at most 3 times and within the maximum duration)
+- (Exc3pt10n) A start the camera refuses at once is tried up to two more times instead of one
 - (Exc3pt10n) Livestreams start a little faster: the adapter remembers the sound format of each camera, checks more often
   whether the stream is playable and waits less before the second attempt
+- (Exc3pt10n) The debug log names the longest pause without a picture when a livestream ends
 - (Exc3pt10n) The log names the HTTP status when an event thumbnail cannot be downloaded. The debug line about unreadable
   thumbnails lists the fields of the event (it always said "none")
 

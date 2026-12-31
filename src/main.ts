@@ -82,8 +82,8 @@ interface DeviceHandle {
 /** A livestream being started, until its session exists; `cancelled` when it was stopped before that. */
 /** What a start that follows another one has to know. */
 interface LiveFollowUp {
-    /** The second attempt after a start the camera did not deliver for. */
-    retry: boolean;
+    /** How many starts in a row the camera did not deliver for. */
+    retries: number;
     delayMs: number;
     /** How often the stream was opened again after it had stalled. */
     reopened: number;
@@ -110,8 +110,10 @@ const SNAPSHOT_EVENTS = new Set([
     'dogDetected',
 ]);
 
-/** Pause before a livestream start that failed is tried once more. */
-const LIVE_RETRY_MS = 250;
+/** Pauses before a livestream start that failed is tried again, one entry per further attempt. */
+const LIVE_RETRY_MS = [250, 1000];
+/** Only a start that failed sooner than this (the camera refused it) is worth the last attempt. */
+const LIVE_QUICK_FAILURE_MS = 10_000;
 
 /**
  * Pause before a livestream that stopped sending pictures is opened again. The SDK keeps a camera stream for 8 s after
@@ -120,6 +122,8 @@ const LIVE_RETRY_MS = 250;
 const LIVE_REOPEN_MS = 9000;
 /** How often one livestream is opened again. */
 const LIVE_REOPEN_MAX = 3;
+/** After that a stream with long pauses is left running, and only one without any picture for this long ends. */
+const LIVE_LAST_STALL_MS = 30_000;
 
 /** Pause before a PTZ command is sent again after the connection to the camera closed under it. */
 const PTZ_RETRY_MS = 500;
@@ -1496,12 +1500,14 @@ class EufyNext extends utils.Adapter {
         const reopened = followUp?.reopened ?? 0;
         let snapshotTimer: ioBroker.Timeout | undefined;
         let playable = false;
+        const startedAt = Date.now();
         const session = new LiveSession(consumer, {
             stream,
             ffmpeg: opts.ffmpeg,
             target: pushUrl(opts, stream),
             maxDurationMs: until ? Math.min(Math.max(until - Date.now(), 1), MAX_TIMER_MS) : 0,
             audio: this.config.liveAudio !== false,
+            stallMs: reopened < LIVE_REOPEN_MAX ? undefined : LIVE_LAST_STALL_MS,
             audioProfile: this.audioProfiles.get(h.sn),
             onAudioProfile: p => {
                 if (p) {
@@ -1530,6 +1536,9 @@ class EufyNext extends utils.Adapter {
                 }
             },
             onEnded: (reason, retryable, stalled) => {
+                const retries = followUp?.retries ?? 0;
+                const tryAgain =
+                    retries < LIVE_RETRY_MS.length && (!retries || Date.now() - startedAt < LIVE_QUICK_FAILURE_MS);
                 if (snapshotTimer) {
                     this.clearTimeout(snapshotTimer);
                 }
@@ -1542,7 +1551,7 @@ class EufyNext extends utils.Adapter {
                         this.log.info(`${h.manifest.name}: livestream stalled (${reason}) — opening it again`);
                         this.bg(
                             this.startLive(h, {
-                                retry: false,
+                                retries: 0,
                                 delayMs: LIVE_REOPEN_MS,
                                 reopened: reopened + 1,
                                 until,
@@ -1554,12 +1563,12 @@ class EufyNext extends utils.Adapter {
                     }
                 } else if (playable || reason === 'stopped' || reason === 'adapter stopping') {
                     this.log.info(`${h.manifest.name}: livestream ended (${reason})`);
-                } else if (retryable && !followUp?.retry && !this.unloading) {
-                    this.log.info(`${h.manifest.name}: livestream did not start (${reason}) — trying once more`);
+                } else if (retryable && tryAgain && !this.unloading) {
+                    this.log.info(`${h.manifest.name}: livestream did not start (${reason}) — trying again`);
                     this.bg(
                         this.startLive(h, {
-                            retry: true,
-                            delayMs: stalled ? LIVE_REOPEN_MS : LIVE_RETRY_MS,
+                            retries: retries + 1,
+                            delayMs: stalled ? LIVE_REOPEN_MS : LIVE_RETRY_MS[retries],
                             reopened,
                             until: followUp?.until,
                         }),

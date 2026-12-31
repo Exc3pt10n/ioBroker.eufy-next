@@ -105,7 +105,7 @@ class FakeLive extends EventEmitter {
     }
 }
 
-let liveFailed = false;
+let liveFailures = 0;
 let ptzClosed = false;
 
 function makeDevice(client, sn = SN) {
@@ -132,10 +132,9 @@ function makeDevice(client, sn = SN) {
         },
     };
     const media = {
-        // the first start is not answered, as battery cameras do now and then: the adapter tries once more
+        // the first two starts are refused, as battery cameras do now and then: the adapter tries again
         live: async () => {
-            if (liveFailed) return new FakeLive();
-            liveFailed = true;
+            if (liveFailures++ >= 2) return new FakeLive();
             record({ type: "liveFailed" });
             const c = new EventEmitter();
             c.stop = c.pause = c.resume = () => {};

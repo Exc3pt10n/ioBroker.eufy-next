@@ -487,7 +487,7 @@ export class LiveSession {
     private audioHeard = false;
     private audioTick?: unknown;
     private stallTick?: unknown;
-    private stats = { video: 0, keyframes: 0, audio: 0, silence: 0 };
+    private stats = { video: 0, keyframes: 0, audio: 0, silence: 0, longestPauseMs: 0 };
     private readonly timers: TimerApi;
     private deadline = 0;
 
@@ -549,6 +549,7 @@ export class LiveSession {
             this.timerHandles.push(this.timers.set(() => this.startFfmpeg(), probeMs));
         }
         this.stats.video++;
+        this.notePause();
         this.lastVideoAt = Date.now();
         if (f.keyframe) {
             this.stats.keyframes++;
@@ -667,6 +668,13 @@ export class LiveSession {
         }, this.audioFrameMs);
     }
 
+    /** Remember the longest time without a picture: the log then tells a choppy stream from one that stopped. */
+    private notePause(): void {
+        if (this.lastVideoAt) {
+            this.stats.longestPauseMs = Math.max(this.stats.longestPauseMs, Date.now() - this.lastVideoAt);
+        }
+    }
+
     /**
      * End the stream when the camera stops sending pictures without closing it. Nothing else notices: the silence
      * filled in for missing sound keeps ffmpeg and go2rtc going.
@@ -728,10 +736,12 @@ export class LiveSession {
                 this.timers.clear(t);
             }
         }
+        this.notePause();
         const st = this.stats;
         this.o.log.debug(
             `[${this.o.stream}] ${st.video} video frames (${st.keyframes} keyframes), ${st.audio} audio frames` +
-                `${this.audioCodec ? ` (${this.audioCodec})` : ''}, ${st.silence} silence frames filled in`,
+                `${this.audioCodec ? ` (${this.audioCodec})` : ''}, ${st.silence} silence frames filled in, ` +
+                `longest pause without a picture ${(st.longestPauseMs / 1000).toFixed(1)} s`,
         );
         this.pending = [];
         try {
