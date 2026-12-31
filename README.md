@@ -183,6 +183,18 @@ Developer information: [DEVELOPMENT.md](DEVELOPMENT.md).
     ### **WORK IN PROGRESS**
 -->
 
+### 0.13.1 (2026-12-31)
+
+- (Exc3pt10n) Livestreams start up to about a second faster: ffmpeg starts as soon as the camera's sound arrives, or at once
+  when sound is switched off
+- (Exc3pt10n) The second attempt after a start without a picture opens a new camera stream instead of using the stuck
+  one again. For this the first attempt now waits up to 25 s instead of 20 s
+- (Exc3pt10n) The thumbnail of an event (e.g. the doorbell) is also fetched and saved when a livestream of the same
+  camera has stored a still in the meantime
+- (Exc3pt10n) A PTZ command is sent once more when the connection to the camera closed before it was answered
+- (Exc3pt10n) Thumbnails in a format that cannot be read (T8172) are no longer downloaded again and again; the debug
+  log shows more about them
+
 ### 0.13.0 (2026-12-30)
 
 - (Exc3pt10n) go2rtc 1.11.0 instead of 1.9.4: the still from an H.265 livestream (e.g. eufyCam S4) works, and the player

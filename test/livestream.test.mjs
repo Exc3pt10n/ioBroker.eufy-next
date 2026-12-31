@@ -190,3 +190,30 @@ test("a go2rtc binary that cannot be started is reported at once", async () => {
     await assert.rejects(s.ensure("CAM1"), /go2rtc failed to start: .*ENOENT/);
     assert.equal(s.running, false);
 });
+
+test("ffmpeg starts with the first sound, or at once without sound, not after the full wait", async () => {
+    const { EventEmitter } = await import("node:events");
+    const startedAfter = async (audio, feed) => {
+        const c = new EventEmitter();
+        c.stop = () => {};
+        const t0 = Date.now();
+        return new Promise((resolve) => {
+            // a missing ffmpeg reports itself as soon as it is started
+            new L.LiveSession(c, {
+                stream: "CAM1", ffmpeg: "/nonexistent", target: "t", maxDurationMs: 0, audioProbeMs: 400, audio,
+                log: { debug() {}, info() {}, warn() {} },
+                onActive() {},
+                onEnded: (reason) => {
+                    assert.match(reason, /ffmpeg failed to start/);
+                    resolve(Date.now() - t0);
+                },
+            });
+            c.emit("video", { keyframe: true, codec: "h264", data: Buffer.alloc(4) });
+            feed(c);
+        });
+    };
+    const sound = (c) => c.emit("audio", { codec: "g711a", data: Buffer.alloc(4) });
+    assert.ok((await startedAfter(true, sound)) < 300);
+    assert.ok((await startedAfter(false, () => {})) < 300);
+    assert.ok((await startedAfter(true, () => {})) >= 390);
+});
