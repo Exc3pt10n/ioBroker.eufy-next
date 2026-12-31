@@ -94,6 +94,9 @@ stops one minute after the last one. The player page plays via MSE/HLS (with sou
 
 - **Maximum duration** (default 120 s, tab *Livestream*): the stream ends on its own. Battery cameras drain while
   streaming, so keep it short; after that there is no automatic restart.
+- **End when nobody is watching** (default 20 s, 0 = never): the stream ends this long after the last player was closed.
+  Several views share one stream, so closing one of them does not stop the others. A stream that no player has opened yet
+  runs until its maximum duration, which also stays the limit while somebody is watching.
 - A start the camera does not answer is tried again before `livestream.error` is set: once, or twice when the camera
   refused it at once.
 - When the camera stops sending pictures, `livestream.active` turns `false` and the adapter opens the stream again.
@@ -109,6 +112,22 @@ stops one minute after the last one. The player page plays via MSE/HLS (with sou
 - go2rtc: the configured path, else the release that belongs to the adapter version. The adapter downloads it once from
   go2rtc's GitHub releases, checks its checksum and keeps it in the instance data directory. Without access to GitHub,
   set the path of your own go2rtc in the options.
+
+### Clips
+
+Cameras with a livestream also get a `clip` channel. `clip.record` saves the next seconds (option *Length of a clip*,
+default 10 s) as an MP4 file with sound, without re-encoding. A livestream that runs already is used and goes on;
+otherwise one is started for the clip and ends with it. The clip begins when the stream is playable, so a few seconds
+after the button. Each new clip replaces the last one of the camera.
+
+| State            | Role         | Meaning                                                                     |
+| ---------------- | ------------ | --------------------------------------------------------------------------- |
+| `clip.record`    | `button`     | Record a clip                                                               |
+| `clip.recording` | `indicator`  | A clip is being recorded                                                    |
+| `clip.updated`   | `value.time` | Set last, when the new clip is ready: use it as trigger in scripts          |
+| `clip.url`       | `url`        | `/files/eufy-next.0/<SERIAL>/clip.mp4` in the ioBroker file system          |
+| `clip.path`      | `text`       | The file on the ioBroker host, for adapters that send files (e.g. messengers) |
+| `clip.error`     | `text`       | Why the last clip failed; empty when fine                                   |
 
 ### Station, PTZ presets, quick responses
 
@@ -184,6 +203,12 @@ Developer information: [DEVELOPMENT.md](DEVELOPMENT.md).
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### 0.14.0 (2026-12-31)
+
+- (Exc3pt10n) New: `clip.record` saves some seconds of a camera as an MP4 file (default 10 s), for cameras with a livestream
+- (Exc3pt10n) A livestream ends 20 s after the last player was closed (new option, 0 = never). A stream nobody has opened
+  yet still runs until its maximum duration
 
 ### 0.13.2 (2026-12-31)
 

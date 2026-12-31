@@ -7,6 +7,7 @@
 import * as utils from '@iobroker/adapter-core';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import * as path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type {
@@ -33,6 +34,7 @@ import {
     sanitizeId,
     toStateValue,
 } from './lib/mapping';
+import { recordClip } from './lib/clip';
 import { Go2rtcBinary, hasGo2rtcFor } from './lib/go2rtc-binary';
 import {
     type AudioProfile,
@@ -157,6 +159,11 @@ class EufyNext extends utils.Adapter {
     /** Livestreams being started (or waiting for their second attempt), by serial. */
     private readonly liveStarts = new Map<string, PendingStart>();
     private go2rtcIdleTimer?: ioBroker.Timeout;
+    /** Cameras a clip is being recorded from. */
+    private readonly clips = new Set<string>();
+    /** Livestreams that only run for a clip; they end with it. */
+    private readonly clipStreams = new Set<string>();
+    private readonly clipAbort = new AbortController();
     /** The sound of each camera, as its last livestream had it. */
     private readonly audioProfiles = new Map<string, AudioProfile>();
     /** P2P id by serial, of every device on the account: thumbnails are encrypted with their station's. */
@@ -240,6 +247,7 @@ class EufyNext extends utils.Adapter {
                 s.stop('adapter stopping');
             }
             this.liveSessions.clear();
+            this.clipAbort.abort();
             await this.go2rtc?.stop();
             if (this.eufy) {
                 // the adapter's own timers are refused while unloading
@@ -1341,19 +1349,138 @@ class EufyNext extends utils.Adapter {
             `${base}.error`,
             stateDef('Why the last start failed (empty when fine)', 'string', 'text'),
         );
-        this.writeHandlers.set(`${this.namespace}.${base}.start`, () => this.startLive(h));
+        this.writeHandlers.set(`${this.namespace}.${base}.start`, () => {
+            this.clipStreams.delete(h.sn); // somebody wants to watch: keep the stream after the clip
+            return this.startLive(h);
+        });
         this.writeHandlers.set(`${this.namespace}.${base}.stop`, () => {
-            const pending = this.liveStarts.get(h.sn);
-            if (pending) {
-                pending.cancelled = true;
-            }
-            this.liveSessions.get(h.sn)?.stop('stopped');
+            this.stopLive(h);
             return Promise.resolve();
         });
         if (!this.liveSessions.has(h.sn)) {
             await this.setLiveStates(h, undefined);
         }
         this.go2rtcServer()?.register(h.oid);
+        await this.buildClipObjects(h);
+    }
+
+    private async buildClipObjects(h: DeviceHandle): Promise<void> {
+        const base = `${h.oid}.clip`;
+        await this.ensureChannel(base, 'Clip');
+        await this.ensureState(`${base}.record`, {
+            ...stateDef('Record a clip from the livestream', 'boolean', 'button'),
+            read: false,
+            write: true,
+        });
+        await this.ensureState(`${base}.recording`, stateDef('A clip is being recorded', 'boolean', 'indicator'));
+        await this.ensureState(`${base}.url`, stateDef('Clip URL (ioBroker files)', 'string', 'url'));
+        await this.ensureState(`${base}.path`, stateDef('Clip file on the ioBroker host', 'string', 'text'));
+        await this.ensureState(`${base}.updated`, stateDef('Clip recorded', 'number', 'value.time'));
+        await this.ensureState(
+            `${base}.error`,
+            stateDef('Why the last clip failed (empty when fine)', 'string', 'text'),
+        );
+        if (!this.clips.has(h.sn)) {
+            await this.setStateAsync(`${base}.recording`, false, true);
+        }
+        this.writeHandlers.set(`${this.namespace}.${base}.record`, () => this.makeClip(h));
+    }
+
+    /**
+     * Record a clip of a camera. A livestream that runs already is used and goes on; otherwise one is started for the
+     * clip and ends with it.
+     *
+     * @param h the camera
+     */
+    private async makeClip(h: DeviceHandle): Promise<void> {
+        if (this.clips.has(h.sn)) {
+            this.log.info(`${h.manifest.name}: a clip is already being recorded`);
+            return;
+        }
+        this.clips.add(h.sn);
+        const base = `${h.oid}.clip`;
+        const failed = async (e: unknown): Promise<void> => {
+            this.log.warn(`${h.manifest.name}: no clip recorded (${errText(e)})`);
+            await this.setStateAsync(`${base}.error`, errText(e), true);
+        };
+        try {
+            await this.setStateAsync(`${base}.recording`, true, true);
+            await this.setStateAsync(`${base}.error`, '', true);
+            await this.recordClipOf(h);
+        } catch (e) {
+            if (!this.unloading) {
+                await failed(e);
+            }
+        } finally {
+            this.clips.delete(h.sn);
+            if (!this.unloading) {
+                await this.setStateAsync(`${base}.recording`, false, true);
+            }
+        }
+    }
+
+    private async recordClipOf(h: DeviceHandle): Promise<void> {
+        const server = this.go2rtcServer();
+        const ffmpeg = this.go2rtcOpts?.ffmpeg;
+        if (!server || !ffmpeg) {
+            throw new Error('a clip needs ffmpeg and go2rtc, but at least one is not available on this host');
+        }
+        try {
+            if (!this.liveSessions.has(h.sn) && !this.liveStarts.has(h.sn)) {
+                this.clipStreams.add(h.sn);
+                await this.startLive(h);
+            }
+            const session = await this.playableSession(h);
+            const seconds = clampNumber(this.config.clipDurationSec, 1, 60, 10);
+            this.log.info(`${h.manifest.name}: recording a clip of ${seconds} s`);
+            const dir = path.join(this.dataDir(), 'clips');
+            mkdirSync(dir, { recursive: true });
+            const file = path.join(dir, `${h.oid}.mp4`);
+            await recordClip({
+                ffmpeg,
+                source: server.mp4Url(h.oid),
+                file,
+                seconds,
+                codec: session.codec,
+                signal: this.clipAbort.signal,
+            });
+            await this.ensureFilesMeta();
+            const name = `${h.oid}/clip.mp4`;
+            await this.writeFileAsync(this.namespace, name, await readFile(file));
+            await this.setStateAsync(`${h.oid}.clip.url`, `/files/${this.namespace}/${name}`, true);
+            await this.setStateAsync(`${h.oid}.clip.path`, file, true);
+            await this.setStateAsync(`${h.oid}.clip.updated`, Date.now(), true);
+        } finally {
+            if (this.clipStreams.has(h.sn) && !this.unloading) {
+                await this.delay(500); // go2rtc still counts the ffmpeg of the clip for a moment
+                const watched = await server.viewers(h.oid).catch(() => 0);
+                if (this.clipStreams.delete(h.sn) && !watched) {
+                    this.stopLive(h);
+                }
+            }
+        }
+    }
+
+    /** Wait until the camera's livestream is playable, through the second attempt of a failed start. */
+    private async playableSession(h: DeviceHandle): Promise<LiveSession> {
+        for (;;) {
+            const session = this.liveSessions.get(h.sn);
+            if (session?.active) {
+                return session;
+            }
+            if (this.unloading || (!session && !this.liveStarts.has(h.sn))) {
+                throw new Error('the livestream did not start');
+            }
+            await this.delay(200);
+        }
+    }
+
+    private stopLive(h: DeviceHandle): void {
+        const pending = this.liveStarts.get(h.sn);
+        if (pending) {
+            pending.cancelled = true;
+        }
+        this.liveSessions.get(h.sn)?.stop('stopped');
     }
 
     private go2rtcServer(): Go2rtcServer | undefined {
@@ -1507,6 +1634,9 @@ class EufyNext extends utils.Adapter {
             target: pushUrl(opts, stream),
             maxDurationMs: until ? Math.min(Math.max(until - Date.now(), 1), MAX_TIMER_MS) : 0,
             audio: this.config.liveAudio !== false,
+            idleMs: clampNumber(this.config.liveIdleSec, 0, 3600, 20) * 1000,
+            // a clip needs the stream as well
+            viewers: () => (this.clips.has(h.sn) ? Promise.resolve(undefined) : server.viewers(stream)),
             stallMs: reopened < LIVE_REOPEN_MAX ? undefined : LIVE_LAST_STALL_MS,
             audioProfile: this.audioProfiles.get(h.sn),
             onAudioProfile: p => {

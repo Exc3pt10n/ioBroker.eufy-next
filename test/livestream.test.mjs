@@ -281,3 +281,29 @@ test("the sound of the last stream starts ffmpeg at once; another sound is repor
     assert.deepEqual((await run(profile, aac)).learned, []);
     assert.equal((await run(profile, (c) => c.emit("audio", { codec: "g711a", data: Buffer.alloc(4) }))).learned[0].codec, "g711a");
 });
+
+test("a stream ends after its last player left, not before the first one came", { skip: process.platform === "win32" }, async (t) => {
+    const { EventEmitter } = await import("node:events");
+    const run = (counts, ms) =>
+        new Promise((resolve) => {
+            const c = new EventEmitter();
+            c.stop = () => {};
+            let polls = 0;
+            const s = new L.LiveSession(c, {
+                stream: "CAM1", ffmpeg: idleFfmpeg(t), target: "t", maxDurationMs: 0, audio: false, stallMs: 60_000,
+                idleMs: 100, viewers: async () => counts[Math.min(polls++, counts.length - 1)],
+                log: { debug() {}, info() {}, warn() {} },
+                onActive() {},
+                onEnded: (reason, again) => resolve({ reason, again, polls }),
+            });
+            c.emit("video", { keyframe: true, codec: "h264", data: Buffer.alloc(4) });
+            setTimeout(() => s.stop("test over"), ms);
+        });
+    assert.equal((await run([0], 700)).reason, "test over");
+    assert.equal((await run([1], 700)).reason, "test over");
+    assert.equal((await run([1, undefined], 700)).reason, "test over");
+    const left = await run([0, 2, 1, 0], 3000);
+    assert.equal(left.reason, "nobody is watching any more");
+    assert.equal(left.again, false);
+    assert.ok(left.polls >= 4);
+});

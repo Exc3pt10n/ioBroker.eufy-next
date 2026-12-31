@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "eufy-next",
-        "version": "0.13.2",
+        "version": "0.14.0",
         "news": {
+            "0.14.0": {
+                "en": "New: record a clip of a camera as an MP4 file (clip.record). A livestream now ends 20 seconds after the last player was closed (adjustable).",
+                "de": "Neu: Clip einer Kamera als MP4-Datei aufnehmen (clip.record). Ein Livestream endet jetzt 20 Sekunden nach dem Schließen des letzten Players (einstellbar).",
+                "ru": "Новое: запись клипа камеры в файл MP4 (clip.record). Трансляция теперь завершается через 20 секунд после закрытия последнего плеера (настраивается).",
+                "pt": "Novo: gravar um clipe de uma câmara como ficheiro MP4 (clip.record). Uma transmissão termina agora 20 segundos depois de fechado o último leitor (ajustável).",
+                "nl": "Nieuw: een clip van een camera opnemen als MP4-bestand (clip.record). Een livestream eindigt nu 20 seconden nadat de laatste speler is gesloten (instelbaar).",
+                "fr": "Nouveau : enregistrer un clip d'une caméra en fichier MP4 (clip.record). Un flux se termine désormais 20 secondes après la fermeture du dernier lecteur (réglable).",
+                "it": "Novità: registrare una clip di una telecamera come file MP4 (clip.record). Una diretta termina ora 20 secondi dopo la chiusura dell'ultimo lettore (regolabile).",
+                "es": "Nuevo: grabar un clip de una cámara como archivo MP4 (clip.record). Una transmisión termina ahora 20 segundos después de cerrar el último reproductor (ajustable).",
+                "pl": "Nowość: nagrywanie klipu z kamery jako pliku MP4 (clip.record). Transmisja kończy się teraz 20 sekund po zamknięciu ostatniego odtwarzacza (można zmienić).",
+                "uk": "Нове: запис кліпу камери у файл MP4 (clip.record). Трансляція тепер завершується через 20 секунд після закриття останнього плеєра (налаштовується).",
+                "zh-cn": "新增：将摄像头片段录制为 MP4 文件（clip.record）。最后一个播放器关闭 20 秒后直播自动结束（可调整）。"
+            },
             "0.13.2": {
                 "en": "A livestream whose camera stops sending pictures is noticed and opened again. Livestreams start a little faster from the second time on. The log says more about event thumbnails that cannot be loaded.",
                 "de": "Ein Livestream, dessen Kamera keine Bilder mehr sendet, wird erkannt und neu geöffnet. Livestreams starten ab dem zweiten Mal etwas schneller. Das Log sagt mehr über Vorschaubilder, die nicht geladen werden können.",
@@ -80,19 +93,6 @@
                 "pl": "eufy-sdk 0.7: ustawienia i ich opcje odpowiadają opisowi produktu eufy. Niezgodność: niektóre opcje mają nowe numery (np. tryb nocny, styl powiadomień), a ustawienia, których produkt nie ma, są usuwane - sprawdź swoje skrypty. Usunięto ustawienie \"Czas ważności pamięci podręcznej wartości\".",
                 "uk": "eufy-sdk 0.7: налаштування та їхні варіанти відповідають опису продукту eufy. Несумісно: деякі варіанти мають нові числа (наприклад, нічне бачення, стиль сповіщень), а налаштування, яких немає у продукту, видалено - перевірте скрипти. Налаштування \"Час життя кешу значень\" видалено.",
                 "zh-cn": "eufy-sdk 0.7：设置及其选项遵循 eufy 的产品描述。不兼容变更：部分选项使用新的数值（例如夜视、通知样式），产品不具备的设置会被移除，请检查您的脚本。已移除设置“数值缓存有效期”。"
-            },
-            "0.9.0": {
-                "en": "New state info.unreachable (indicator.maintenance.unreach) per device; the livestream ports are declared in the used-resources registry; signal strength uses the role value.rssi; German documentation moved to doc/de",
-                "de": "Neuer Datenpunkt info.unreachable (indicator.maintenance.unreach) je Gerät; die Livestream-Ports werden in der Ressourcen-Registry gemeldet; Signalstärke mit der Rolle value.rssi; deutsche Dokumentation nach doc/de verschoben",
-                "ru": "Новое состояние info.unreachable (indicator.maintenance.unreach) для каждого устройства; порты прямой трансляции регистрируются в реестре используемых ресурсов; уровень сигнала использует роль value.rssi; немецкая документация перенесена в doc/de",
-                "pt": "Novo estado info.unreachable (indicator.maintenance.unreach) por dispositivo; as portas da transmissão ao vivo são declaradas no registo de recursos usados; a intensidade do sinal usa a função value.rssi; documentação alemã movida para doc/de",
-                "nl": "Nieuwe status info.unreachable (indicator.maintenance.unreach) per apparaat; de livestreampoorten worden in het register van gebruikte bronnen aangemeld; signaalsterkte gebruikt de rol value.rssi; Duitse documentatie verplaatst naar doc/de",
-                "fr": "Nouvel état info.unreachable (indicator.maintenance.unreach) par appareil ; les ports du flux en direct sont déclarés dans le registre des ressources utilisées ; la force du signal utilise le rôle value.rssi ; documentation allemande déplacée vers doc/de",
-                "it": "Nuovo stato info.unreachable (indicator.maintenance.unreach) per dispositivo; le porte del livestream sono dichiarate nel registro delle risorse usate; la potenza del segnale usa il ruolo value.rssi; documentazione tedesca spostata in doc/de",
-                "es": "Nuevo estado info.unreachable (indicator.maintenance.unreach) por dispositivo; los puertos de la transmisión en directo se declaran en el registro de recursos usados; la intensidad de la señal usa el rol value.rssi; documentación alemana movida a doc/de",
-                "pl": "Nowy stan info.unreachable (indicator.maintenance.unreach) dla każdego urządzenia; porty transmisji na żywo są zgłaszane w rejestrze używanych zasobów; siła sygnału używa roli value.rssi; niemiecka dokumentacja przeniesiona do doc/de",
-                "uk": "Новий стан info.unreachable (indicator.maintenance.unreach) для кожного пристрою; порти прямої трансляції реєструються в реєстрі використаних ресурсів; рівень сигналу використовує роль value.rssi; німецьку документацію перенесено до doc/de",
-                "zh-cn": "每个设备新增状态 info.unreachable (indicator.maintenance.unreach)；直播端口在已用资源注册表中声明；信号强度使用角色 value.rssi；德语文档移至 doc/de"
             }
         },
         "titleLang": {
@@ -196,6 +196,8 @@
         "liveRtspPort": 8554,
         "liveWebrtcPort": 8555,
         "liveMaxDurationSec": 120,
+        "liveIdleSec": 20,
+        "clipDurationSec": 10,
         "liveRtspUsername": "",
         "liveRtspPassword": "",
         "liveSnapshot": true,

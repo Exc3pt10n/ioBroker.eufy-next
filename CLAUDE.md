@@ -45,6 +45,11 @@ The adapter is TypeScript, compiled to CommonJS (`build/`), and loads the SDK wi
   `watchVideo` ends a stream without pictures for 5 s (`stalled`); `startLive` opens it again after `LIVE_REOPEN_MS`
   (longer than the SDK's 8 s linger), at most `LIVE_REOPEN_MAX` times and within the first start's maximum duration.
   After that only 30 s without a picture end it: a remote P2P route was seen to deliver in bursts with long pauses.
+  `watchViewers` ends a stream `liveIdleSec` after its last go2rtc consumer left, never before a first one was seen. The
+  adapter's own consumers must not count: `viewers()` is unknown during `frame()` and while a clip is recorded.
+- `src/lib/clip.ts`: receives go2rtc's `stream.mp4` into a file, then ffmpeg copies it. Tried and dropped: RTSP starts
+  anywhere, so a short clip can miss every keyframe; ffmpeg reading the URL directly stalls on slow streams. The SDK's
+  `record` does not work for RTC cameras (T8172). `clipStreams` marks streams started only for a clip.
 - `src/lib/go2rtc-binary.ts`: go2rtc is `go2rtcPath`, else the release pinned in `src/lib/go2rtc-release.ts` (version
   and SHA-256 per platform, generated), downloaded from GitHub into `<instance data>/go2rtc/`. Without a connection an
   older release that is already there is used. The npm package `go2rtc-static` ends at 1.9.4 — do not go back to it.
@@ -72,7 +77,7 @@ The adapter is TypeScript, compiled to CommonJS (`build/`), and loads the SDK wi
 ## Tests
 
 - `npm test` = unit tests (`test/mapping.test.mjs` over all capabilities of the installed SDK,
-  `test/livestream.test.mjs`, `test/snapshot.test.mjs`,
+  `test/livestream.test.mjs`, `test/snapshot.test.mjs`, `test/clip.test.mjs`,
   `test/go2rtc-binary.test.mjs`) + package test.
 - `npm run test:integration`: real js-controller; the second suite replaces the SDK via a module hook with
   `test/fixtures/fake-sdk.mjs` (fake cloud, real SDK capability objects; the fake camera plays H.264/AAC created with
