@@ -50,6 +50,16 @@ The adapter is TypeScript, compiled to CommonJS (`build/`), and loads the SDK wi
 - `src/lib/clip.ts`: receives go2rtc's `stream.mp4` into a file, then ffmpeg copies it. Tried and dropped: RTSP starts
   anywhere, so a short clip can miss every keyframe; ffmpeg reading the URL directly stalls on slow streams. The SDK's
   `record` does not work for RTC cameras (T8172). `clipStreams` marks streams started only for a clip.
+- `src/lib/on-demand.ts` (+ `on-demand-source.ts`, run by go2rtc): option `liveOnDemand`. Each camera gets a second go2rtc stream
+  `<id>_live` with an `echo:` source that asks the adapter on loopback; the adapter starts the normal stream and answers with
+  its RTSP address. Tried and dropped: an HTTP source, because go2rtc gives up after 5 s. go2rtc then runs all the time
+  (`keepGo2rtcRunning`), and the relay counts as a viewer of the camera's stream. go2rtc asks again for players that stay
+  open, so `liveEnded` refuses a restart until they have left (battery).
+- `prewarmed` marks streams started for an event (`livestream.autoStart`): `unwatchedMs` ends them without a viewer.
+- `src/lib/event-history.ts`: `info.recentEvents`; pictures lie under `<id>/events/` and are deleted with their entry.
+- `src/lib/recording.ts`: `camera.downloadRecording`; the recording's name comes from the paths in the event.
+  `src/lib/announce.ts`: `camera.talkback` with AAC-LC; cameras whose speaker needs AAC-ELD are refused. Neither is
+  confirmed on real hardware yet.
 - `src/lib/go2rtc-binary.ts`: go2rtc is `go2rtcPath`, else the release pinned in `src/lib/go2rtc-release.ts` (version
   and SHA-256 per platform, generated), downloaded from GitHub into `<instance data>/go2rtc/`. Without a connection an
   older release that is already there is used. The npm package `go2rtc-static` ends at 1.9.4 — do not go back to it.

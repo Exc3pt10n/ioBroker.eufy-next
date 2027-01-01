@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "eufy-next",
-        "version": "0.15.0",
+        "version": "0.16.0",
         "news": {
+            "0.16.0": {
+                "en": "New: fixed livestream addresses that start the camera (option), livestream start on doorbell or person, list of recent events with pictures, a still when a thumbnail is missing, loading the camera's own recording from a HomeBase, announcements on the camera's speaker.",
+                "de": "Neu: feste Livestream-Adressen, die die Kamera starten (Option), Livestream-Start bei Klingeln oder Person, Liste der letzten Ereignisse mit Bild, Ersatzbild bei fehlendem Vorschaubild, Laden der Kamera-Aufnahme von der HomeBase, Durchsagen über den Kamera-Lautsprecher.",
+                "ru": "Новое: постоянные адреса трансляций, запускающие камеру (опция), запуск трансляции по звонку или человеку, список последних событий со снимками, кадр с камеры при отсутствии снимка, загрузка записи камеры с HomeBase, объявления через динамик камеры.",
+                "pt": "Novo: endereços fixos de transmissão que iniciam a câmara (opção), início da transmissão com campainha ou pessoa, lista dos últimos eventos com imagens, imagem da câmara quando falta a miniatura, carregar a gravação da câmara da HomeBase, anúncios no altifalante da câmara.",
+                "nl": "Nieuw: vaste livestreamadressen die de camera starten (optie), livestream starten bij aanbellen of persoon, lijst met laatste gebeurtenissen met beeld, stilstaand beeld als een miniatuur ontbreekt, de opname van de camera van de HomeBase laden, mededelingen via de cameraluidspreker.",
+                "fr": "Nouveau : adresses de flux fixes qui démarrent la caméra (option), démarrage du flux à la sonnerie ou à la détection d'une personne, liste des derniers événements avec images, image de la caméra si la miniature manque, chargement de l'enregistrement depuis la HomeBase, annonces sur le haut-parleur de la caméra.",
+                "it": "Novità: indirizzi fissi delle dirette che avviano la telecamera (opzione), avvio della diretta con campanello o persona, elenco degli ultimi eventi con immagini, fotogramma se manca la miniatura, caricamento della registrazione dalla HomeBase, annunci sull'altoparlante della telecamera.",
+                "es": "Nuevo: direcciones fijas de transmisión que inician la cámara (opción), inicio de la transmisión con el timbre o una persona, lista de los últimos eventos con imágenes, imagen de la cámara si falta la miniatura, carga de la grabación desde la HomeBase, anuncios por el altavoz de la cámara.",
+                "pl": "Nowość: stałe adresy transmisji uruchamiające kamerę (opcja), start transmisji po dzwonku lub wykryciu osoby, lista ostatnich zdarzeń z obrazami, kadr z kamery przy braku miniatury, pobieranie nagrania kamery z HomeBase, komunikaty przez głośnik kamery.",
+                "uk": "Нове: постійні адреси трансляцій, що запускають камеру (опція), запуск трансляції за дзвінком або людиною, список останніх подій зі знімками, кадр із камери за відсутності мініатюри, завантаження запису камери з HomeBase, оголошення через динамік камери.",
+                "zh-cn": "新增：可启动摄像头的固定直播地址（选项）、门铃响起或检测到人时启动直播、带图片的最近事件列表、缩略图缺失时从摄像头截取静态图片、从 HomeBase 加载摄像头录像、通过摄像头扬声器播放通知。"
+            },
             "0.15.0": {
                 "en": "Event thumbnails that arrived unreadable (T8172) are decrypted, and those missing in the cloud are read from the HomeBase (e.g. doorbell T8210). New: ptz.zoom for cameras with a zoom lens.",
                 "de": "Unlesbare Vorschaubilder von Ereignissen (T8172) werden entschlüsselt, in der Cloud fehlende von der HomeBase gelesen (z. B. Türklingel T8210). Neu: ptz.zoom für Kameras mit Zoom.",
@@ -80,19 +93,6 @@
                 "pl": "Uruchomienie transmisji, na które kamera nie odpowiada, jest ponawiane jeden raz. Miniatury zdarzeń, które eufy publikuje z opóźnieniem, są pobierane później. go2rtc kończy działanie minutę po ostatniej transmisji. Nowe ustawienie: ścieżka do własnego go2rtc.",
                 "uk": "Запуск трансляції, на який камера не відповіла, повторюється один раз. Мініатюри подій, які eufy публікує із запізненням, завантажуються пізніше. go2rtc завершується через хвилину після останньої трансляції. Нове налаштування: шлях до власного go2rtc.",
                 "zh-cn": "摄像头未响应的直播启动会再尝试一次。eufy 延迟发布的事件缩略图会稍后获取。最后一个直播结束一分钟后 go2rtc 停止。新设置：自定义 go2rtc 的路径。"
-            },
-            "0.11.0": {
-                "en": "Uses eufy-sdk 0.8: ptz.presetGoto moves the camera to the preset again (the SDK sends the go-to command 6035; before it sent the save command); locks T85F0, T85F1, T85D2 and T85P1 are supported, the doorbell chime volume is a state on its own. The SDK's new vacuum and mower commands are not described by it, so they are only reachable through listActions/callAction.",
-                "de": "Nutzt eufy-sdk 0.8: ptz.presetGoto fährt die Kamera wieder zum Preset (das SDK sendet den Go-to-Befehl 6035, vorher den Speichern-Befehl); die Schlösser T85F0, T85F1, T85D2 und T85P1 werden unterstützt, die Lautstärke der Türklingel ist ein eigener Datenpunkt. Die neuen Sauger- und Mähroboter-Befehle des SDK sind dort nicht beschrieben und daher nur über listActions/callAction erreichbar.",
-                "ru": "Используется eufy-sdk 0.8: ptz.presetGoto снова переводит камеру на пресет (SDK отправляет команду перехода 6035, раньше — команду сохранения); поддерживаются замки T85F0, T85F1, T85D2 и T85P1, громкость звонка стала отдельным состоянием. Новые команды пылесосов и газонокосилок в SDK не описаны, поэтому доступны только через listActions/callAction.",
-                "pt": "Usa eufy-sdk 0.8: ptz.presetGoto volta a mover a câmara para a predefinição (o SDK envia o comando de ir para 6035; antes enviava o de guardar); as fechaduras T85F0, T85F1, T85D2 e T85P1 são suportadas, o volume da campainha é um estado próprio. Os novos comandos de aspiradores e corta-relvas não estão descritos no SDK, pelo que só estão acessíveis por listActions/callAction.",
-                "nl": "Gebruikt eufy-sdk 0.8: ptz.presetGoto beweegt de camera weer naar de preset (de SDK stuurt de ga-naar-opdracht 6035, eerder de opslaan-opdracht); de sloten T85F0, T85F1, T85D2 en T85P1 worden ondersteund, het volume van de deurbel is een eigen status. De nieuwe stofzuiger- en maairobot-opdrachten zijn niet in de SDK beschreven en dus alleen via listActions/callAction bereikbaar.",
-                "fr": "Utilise eufy-sdk 0.8 : ptz.presetGoto déplace à nouveau la caméra vers le préréglage (le SDK envoie la commande d'accès 6035, auparavant celle d'enregistrement) ; les serrures T85F0, T85F1, T85D2 et T85P1 sont prises en charge, le volume de la sonnette est un état à part. Les nouvelles commandes d'aspirateurs et de tondeuses ne sont pas décrites par le SDK et ne sont donc accessibles que via listActions/callAction.",
-                "it": "Usa eufy-sdk 0.8: ptz.presetGoto sposta di nuovo la telecamera sulla preimpostazione (l'SDK invia il comando di spostamento 6035, prima quello di salvataggio); i lucchetti T85F0, T85F1, T85D2 e T85P1 sono supportati, il volume del campanello è uno stato a sé. I nuovi comandi di aspirapolveri e tagliaerba non sono descritti nell'SDK e sono quindi raggiungibili solo tramite listActions/callAction.",
-                "es": "Usa eufy-sdk 0.8: ptz.presetGoto vuelve a mover la cámara a la predefinición (el SDK envía el comando de ir a 6035; antes enviaba el de guardar); se admiten las cerraduras T85F0, T85F1, T85D2 y T85P1, el volumen del timbre es un estado propio. Los nuevos comandos de aspiradores y cortacéspedes no están descritos en el SDK, por lo que solo son accesibles mediante listActions/callAction.",
-                "pl": "Używa eufy-sdk 0.8: ptz.presetGoto ponownie przechodzi do presetu (SDK wysyła polecenie przejścia 6035, wcześniej zapisu); obsługiwane są zamki T85F0, T85F1, T85D2 i T85P1, głośność dzwonka jest osobnym stanem. Nowe polecenia odkurzaczy i kosiarek nie są opisane w SDK, więc są dostępne tylko przez listActions/callAction.",
-                "uk": "Використовує eufy-sdk 0.8: ptz.presetGoto знову переводить камеру на пресет (SDK надсилає команду переходу 6035, раніше — команду збереження); підтримуються замки T85F0, T85F1, T85D2 і T85P1, гучність дзвінка стала окремим станом. Нові команди пилососів і газонокосарок не описані в SDK, тому доступні лише через listActions/callAction.",
-                "zh-cn": "使用 eufy-sdk 0.8：ptz.presetGoto 重新让摄像头转到预设位（SDK 发送跳转命令 6035，之前发送的是保存命令）；支持 T85F0、T85F1、T85D2 和 T85P1 门锁，门铃音量成为独立状态。SDK 新增的扫地机和割草机命令未被其描述，因此只能通过 listActions/callAction 调用。"
             }
         },
         "titleLang": {
@@ -185,6 +185,7 @@
         "pollIntervalMin": 10,
         "eventResetSec": 30,
         "saveSnapshots": true,
+        "eventHistoryCount": 20,
         "ffmpegPath": "",
         "go2rtcPath": "",
         "excludeDevices": "",
@@ -197,6 +198,8 @@
         "liveWebrtcPort": 8555,
         "liveMaxDurationSec": 120,
         "liveIdleSec": 20,
+        "liveOnDemand": false,
+        "livePrewarmSec": 60,
         "clipDurationSec": 10,
         "liveRtspUsername": "",
         "liveRtspPassword": "",
@@ -301,6 +304,19 @@
                 "read": true,
                 "write": false,
                 "def": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "info.recentEvents",
+            "type": "state",
+            "common": {
+                "role": "json",
+                "name": "Recent camera events with pictures (newest first)",
+                "type": "string",
+                "read": true,
+                "write": false,
+                "def": "[]"
             },
             "native": {}
         },

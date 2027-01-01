@@ -284,6 +284,7 @@ test("the sound of the last stream starts ffmpeg at once; another sound is repor
 
 test("a stream ends after its last player left, not before the first one came", { skip: process.platform === "win32" }, async (t) => {
     const { EventEmitter } = await import("node:events");
+    let unwatchedMs;
     const run = (counts, ms) =>
         new Promise((resolve) => {
             const c = new EventEmitter();
@@ -291,7 +292,7 @@ test("a stream ends after its last player left, not before the first one came", 
             let polls = 0;
             const s = new L.LiveSession(c, {
                 stream: "CAM1", ffmpeg: idleFfmpeg(t), target: "t", maxDurationMs: 0, audio: false, stallMs: 60_000,
-                idleMs: 100, viewers: async () => counts[Math.min(polls++, counts.length - 1)],
+                idleMs: 100, unwatchedMs: () => unwatchedMs?.(), viewers: async () => counts[Math.min(polls++, counts.length - 1)],
                 log: { debug() {}, info() {}, warn() {} },
                 onActive() {},
                 onEnded: (reason, again) => resolve({ reason, again, polls }),
@@ -306,4 +307,8 @@ test("a stream ends after its last player left, not before the first one came", 
     assert.equal(left.reason, "nobody is watching any more");
     assert.equal(left.again, false);
     assert.ok(left.polls >= 4);
+    // started for an event: it ends when nobody opens it, but not once somebody has
+    unwatchedMs = () => 200;
+    assert.equal((await run([0], 3000)).reason, "nobody is watching any more");
+    assert.equal((await run([0, 1], 700)).reason, "test over");
 });

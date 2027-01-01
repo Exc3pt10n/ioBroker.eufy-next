@@ -58,5 +58,11 @@
     "End when nobody is watching (seconds, 0 = never)": "无人观看时结束（秒，0 = 从不）",
     "Ends a livestream this long after the last player was closed": "最后一个播放器关闭后经过此时间结束直播",
     "Length of a clip (seconds)": "片段长度（秒）",
-    "Recorded with <serial>.clip.record": "通过 <serial>.clip.record 录制"
+    "Recorded with <serial>.clip.record": "通过 <serial>.clip.record 录制",
+    "List of recent camera events (number, 0 = off)": "最近摄像头事件列表（数量，0 = 关闭）",
+    "info.recentEvents holds them as JSON with time, camera, event and picture": "info.recentEvents 以 JSON 形式保存时间、摄像头、事件和图片",
+    "Fixed livestream addresses that start the camera when opened (go2rtc then runs all the time)": "打开时自动启动摄像头的固定直播地址（go2rtc 将持续运行）",
+    "livestream.fixedUrl / fixedRtsp: every player that opens them wakes the camera, also battery cameras": "livestream.fixedUrl / fixedRtsp：任何打开它们的播放器都会唤醒摄像头，包括电池摄像头",
+    "Wait for a viewer after an event (seconds)": "事件发生后等待观看者（秒）",
+    "For cameras with <serial>.livestream.autoStart: the stream ends when nobody opens it within this time": "适用于启用 <序列号>.livestream.autoStart 的摄像头：在此时间内无人打开则直播结束"
 }

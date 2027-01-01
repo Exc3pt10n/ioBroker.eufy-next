@@ -75,6 +75,17 @@ For cameras the latest event thumbnail (motion, person, doorbell …) is stored 
 `eufy-next.0/<SERIAL>/snapshot.jpg`; `snapshot.url` holds the path (`/files/eufy-next.0/<SERIAL>/snapshot.jpg`).
 `snapshot.refreshLive` captures a fresh frame — this needs `ffmpeg` and wakes battery cameras, so use it sparingly.
 
+With `snapshot.liveFallback` = `true` (per camera, off by default) the adapter takes such a still on its own when the
+thumbnail of an event is missing or unreadable. If the thumbnail arrives later after all, it replaces the still.
+
+`info.recentEvents` holds the last camera events (motion, person, doorbell …) of all cameras as JSON, newest first, e.g. for
+a gallery. `image` is empty until the picture has arrived. Option *List of recent camera events*: default 20, 0 = off.
+
+```json
+[{ "time": 1798801200000, "device": "T8210N...", "name": "Front door", "event": "doorbellPress",
+   "image": "/files/eufy-next.0/T8210N.../events/1798801200000-doorbellPress.jpg" }]
+```
+
 ### Livestream
 
 Cameras that can stream get a `livestream` channel:
@@ -87,6 +98,9 @@ Cameras that can stream get a `livestream` channel:
 | `livestream.rtsp`   | `url`          | `rtsp://<host>:8554/<SERIAL>` — only while streaming             |
 | `livestream.active` | `indicator`    | Stream is playable: `true` only once the player server has the camera's data |
 | `livestream.error`  | `text`         | Why the last start failed (e.g. no video from the camera); empty after a good start |
+| `livestream.autoStart` | `switch`    | Start when the doorbell rings or a person is detected; off by default |
+| `livestream.fixedUrl` | `url`        | Player page that starts the camera when opened (only with the option *Fixed livestream addresses*) |
+| `livestream.fixedRtsp` | `url`       | The same for RTSP players                                        |
 
 The adapter uses [go2rtc](https://github.com/AlexxIT/go2rtc) as player server and pushes the camera's video
 (copied, never re-encoded) and sound (as AAC) into it with ffmpeg. go2rtc starts with the first stream and
@@ -97,6 +111,13 @@ stops one minute after the last one. The player page plays via MSE/HLS (with sou
 - **End when nobody is watching** (default 20 s, 0 = never): the stream ends this long after the last player was closed.
   Several views share one stream, so closing one of them does not stop the others. A stream that no player has opened yet
   runs until its maximum duration, which also stays the limit while somebody is watching.
+- **Start on events**: with `livestream.autoStart` the picture is already there when somebody opens the view. The stream ends
+  when no player has opened it within 60 s (option *Wait for a viewer after an event*).
+- **Fixed livestream addresses** (off by default): a video element with `livestream.fixedUrl` is enough, no start button or
+  script. The stream starts with the first player and ends after the last one. When it ends for another reason (maximum
+  duration, `livestream.stop`), a player that stays open does not start it again: close it and open it again. go2rtc then
+  runs all the time. **Every player that opens the address wakes the camera**, so do not use it in a view that is always
+  visible or in a recorder when the camera runs on battery.
 - A start the camera does not answer is tried again before `livestream.error` is set: once, or twice when the camera
   refused it at once.
 - When the camera stops sending pictures, `livestream.active` turns `false` and the adapter opens the stream again.
@@ -128,6 +149,20 @@ after the button. Each new clip replaces the last one of the camera.
 | `clip.url`       | `url`        | `/files/eufy-next.0/<SERIAL>/clip.mp4` in the ioBroker file system          |
 | `clip.path`      | `text`       | The file on the ioBroker host, for adapters that send files (e.g. messengers) |
 | `clip.error`     | `text`       | Why the last clip failed; empty when fine                                   |
+
+### Recordings of the camera
+
+`recording.load` loads the recording the camera made of the last event by itself, as MP4 with sound. Unlike a clip it also
+shows what led to the event. The channel exists for cameras on a HomeBase 2 or 3 (and the wall light cam T84A1), the stations
+the SDK can read recordings from. Press it once the event is over; the recording is only complete then. `recording.updated`
+is set last; `recording.url` / `path` name the file, `recording.eventTime` is the time of the event, `recording.error` says why
+it failed. Only events since the adapter started can be loaded.
+
+### Announcements
+
+Cameras and doorbells with a speaker get `speaker.play`: write the full path of a sound file on the ioBroker host or an
+http(s) address, and the adapter plays it (at most 60 s). Any format ffmpeg reads works. For spoken text, let a text-to-speech
+adapter create the file. `speaker.playing` is `true` meanwhile, `speaker.error` says why it failed. This wakes battery cameras.
 
 ### Station, PTZ presets, quick responses
 
@@ -205,6 +240,19 @@ Developer information: [DEVELOPMENT.md](DEVELOPMENT.md).
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### 0.16.0 (2027-01-01)
+
+- (Exc3pt10n) New option: fixed livestream addresses (`livestream.fixedUrl` / `fixedRtsp`) that start the camera when a
+  player opens them (issue #30)
+- (Exc3pt10n) New: `livestream.autoStart` starts the livestream when the doorbell rings or a person is detected; it ends when
+  nobody opens it within 60 s (adjustable, issue #31)
+- (Exc3pt10n) New: `recording.load` loads the camera's own recording of the last event from a HomeBase 2 or 3 as MP4
+  (issue #32)
+- (Exc3pt10n) New: `info.recentEvents` lists the last 20 camera events (adjustable) with their pictures (issue #33)
+- (Exc3pt10n) New: `snapshot.liveFallback` takes a still from the camera when an event's thumbnail is missing or unreadable
+  (issue #34)
+- (Exc3pt10n) New: `speaker.play` plays a sound file on the speaker of the camera or doorbell (issue #29)
 
 ### 0.15.0 (2027-01-01)
 

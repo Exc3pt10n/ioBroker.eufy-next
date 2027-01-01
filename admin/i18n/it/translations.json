@@ -58,5 +58,11 @@
     "End when nobody is watching (seconds, 0 = never)": "Terminare quando nessuno guarda (secondi, 0 = mai)",
     "Ends a livestream this long after the last player was closed": "Termina una diretta questo tempo dopo la chiusura dell'ultimo lettore",
     "Length of a clip (seconds)": "Durata di una clip (secondi)",
-    "Recorded with <serial>.clip.record": "Registrata con <serial>.clip.record"
+    "Recorded with <serial>.clip.record": "Registrata con <serial>.clip.record",
+    "List of recent camera events (number, 0 = off)": "Elenco degli ultimi eventi delle telecamere (numero, 0 = disattivato)",
+    "info.recentEvents holds them as JSON with time, camera, event and picture": "info.recentEvents li contiene in JSON con ora, telecamera, evento e immagine",
+    "Fixed livestream addresses that start the camera when opened (go2rtc then runs all the time)": "Indirizzi fissi delle dirette che avviano la telecamera all'apertura (go2rtc resta sempre attivo)",
+    "livestream.fixedUrl / fixedRtsp: every player that opens them wakes the camera, also battery cameras": "livestream.fixedUrl / fixedRtsp: ogni lettore che li apre risveglia la telecamera, anche a batteria",
+    "Wait for a viewer after an event (seconds)": "Attendere uno spettatore dopo un evento (secondi)",
+    "For cameras with <serial>.livestream.autoStart: the stream ends when nobody opens it within this time": "Per le telecamere con <numero di serie>.livestream.autoStart: la diretta termina se nessuno la apre entro questo tempo"
 }

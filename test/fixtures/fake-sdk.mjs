@@ -6,6 +6,7 @@
  */
 import { EventEmitter } from "node:events";
 import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { Writable } from "node:stream";
 import * as real from "@mega-yfue/eufy-sdk";
 import { thingDescription } from "./things.mjs";
 
@@ -105,6 +106,30 @@ class FakeLive extends EventEmitter {
     }
 }
 
+/** What the camera would play on its speaker: counts the ADTS bytes and reports the end like the SDK. */
+class FakeTalkback extends EventEmitter {
+    codec = "aac-lc";
+    channels = 1;
+    writable() {
+        const chunks = [];
+        return new Writable({
+            write: (c, _e, cb) => (chunks.push(c), cb()),
+            final: (cb) => {
+                const data = Buffer.concat(chunks);
+                record({ type: "talk", bytes: data.length, adts: data[0] === 0xff && (data[1] & 0xf0) === 0xf0 });
+                setTimeout(() => this.emit("finished"), 100);
+                cb();
+            },
+        });
+    }
+    async stop() {
+        record({ type: "talkStop" });
+        this.emit("stop");
+    }
+}
+
+/** Set by an event the test sends with `noThumb`: the SDK then has no thumbnail for it. */
+let noThumb = false;
 let liveFailures = 0;
 let ptzClosed = false;
 
@@ -121,6 +146,7 @@ function makeDevice(client, sn = SN) {
         ["armingMode", 1],
         ["locked", true],
     ]);
+    params.add(1241); // the camera reports a speaker
     const ctx = { channel: 0, codec: "camera", paramIds: params, capabilities: new Set(CAPS), model, serial: sn, things };
     const sink = {
         dispatch: async (cmd) => {
@@ -143,6 +169,19 @@ function makeDevice(client, sn = SN) {
             return c;
         },
         // as the SDK: the live frame comes with its size (snapshotStored answers with the bare JPEG)
+        talkback: async () => new FakeTalkback(),
+        downloadRecording: async ({ recording, storagePath }) => {
+            record({ type: "recording", recording, storagePath });
+            return {
+                video: readFileSync(process.env.FAKE_SDK_H264),
+                audio: readFileSync(process.env.FAKE_SDK_AAC),
+                codec: "h264",
+                frames: 60,
+                missingFrames: 0,
+                durationMs: 4000,
+                fps: 15,
+            };
+        },
         snapshotLive: async () => ({ jpeg: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0xff, 0xd9]), width: 1920, height: 1080 }),
     };
     const bound = real.buildActions(CAPS, {
@@ -152,7 +191,12 @@ function makeDevice(client, sn = SN) {
         read: (name) => (values.has(name) ? { value: values.get(name) } : undefined),
     });
     // The stored push thumbnail lives in the client's image cache, which this fake does not have.
-    Object.defineProperty(bound.camera, "snapshotStored", { value: async () => Buffer.from([0xff, 0xd8, 0xff, 0xd9]) });
+    Object.defineProperty(bound.camera, "snapshotStored", {
+        value: async () => {
+            if (noThumb) throw Object.assign(new Error("No stored snapshot is available"), { reason: "invalid-image" });
+            return Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
+        },
+    });
     const dev = {
         sn,
         describe: () => ({
@@ -211,6 +255,15 @@ export class EufyMega extends EventEmitter {
             this.emit("p2pConnect", SN);
             this.dev._report("battery", 55);
             const motion = { deviceSn: SN, eventType: 3101, thumbnailUrl: "https://example.invalid/t.jpg" };
+            // further events come from the test, as JSON in a file
+            const file = process.env.FAKE_SDK_EVENT;
+            setInterval(() => {
+                if (!file || !existsSync(file)) return;
+                const e = JSON.parse(readFileSync(file, "utf-8"));
+                rmSync(file);
+                noThumb = !!e.noThumb;
+                this.emit("event", { deviceSn: SN, ...e });
+            }, 200);
             this.emit("motion", motion);
             this.emit("event", { ...motion, eventName: "motion" });
         }, 1500);
