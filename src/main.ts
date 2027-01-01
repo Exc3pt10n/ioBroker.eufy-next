@@ -49,7 +49,8 @@ import {
     usedPorts,
     pushUrl,
 } from './lib/livestream';
-import { type EventImageResult, waitForEventImage } from './lib/snapshot';
+import { type ImageSession, decodeThumbnail, requestStationImage, stationImagePaths } from './lib/event-image';
+import { type EventImageResult, completeJpeg, downloadError, waitForEventImage } from './lib/snapshot';
 
 // The SDK is ESM-only and loaded with a dynamic import(); this is the type of that module.
 // eslint-disable-next-line @typescript-eslint/consistent-type-imports
@@ -129,6 +130,9 @@ const LIVE_LAST_STALL_MS = 30_000;
 
 /** Pause before a PTZ command is sent again after the connection to the camera closed under it. */
 const PTZ_RETRY_MS = 500;
+
+/** How long to wait for the connection to a HomeBase before a picture is read from it. */
+const STATION_CONNECT_MS = 15_000;
 
 /** go2rtc ends when no livestream has run for this long. */
 const GO2RTC_IDLE_MS = 60_000;
@@ -656,6 +660,8 @@ class EufyNext extends utils.Adapter {
                     h,
                     await earlierImage,
                     typeof url === 'string' && url ? url : undefined,
+                    // a camera that is its own station would be woken up for it
+                    this.isOwnStation(h) ? [] : stationImagePaths(e as unknown as Record<string, unknown>),
                     `cipher ${typeof cipher === 'number' ? cipher : typeof cipher}, event fields: ${fields}`,
                 ),
             );
@@ -826,6 +832,7 @@ class EufyNext extends utils.Adapter {
         await this.buildSnapshotObjects(h);
         await this.buildLivestreamObjects(h);
         await this.buildStationObjects(h);
+        await this.buildPtzZoomObject(h);
         await this.buildPtzPresetObjects(h);
         await this.buildQuickResponseObjects(h);
         await this.removeStaleObjects(h);
@@ -1006,12 +1013,14 @@ class EufyNext extends utils.Adapter {
      * @param h the device
      * @param earlier the picture the SDK already held when the event arrived
      * @param url the thumbnail address named by the event
+     * @param files where the HomeBase keeps the picture, as the event says
      * @param about what the event says about its thumbnail, for the log
      */
     private async storeEventSnapshot(
         h: DeviceHandle,
         earlier: unknown,
         url: string | undefined,
+        files: string[],
         about: string,
     ): Promise<void> {
         if (typeof this.capObject(h, 'camera')?.snapshotStored !== 'function') {
@@ -1022,7 +1031,7 @@ class EufyNext extends utils.Adapter {
             // the picture of another event that is still being waited for is not this one's either
             isOld: image => image === earlier || image === this.savedSnapshots.get(h.sn)?.image,
             stored: () => this.storedThumbnail(h),
-            download: url ? () => this.downloadThumbnail(h, url) : undefined,
+            download: url || files.length ? () => this.fetchThumbnail(h, url, files) : undefined,
             delay: ms => this.delay(ms),
             superseded: () =>
                 this.unloading ||
@@ -1051,11 +1060,77 @@ class EufyNext extends utils.Adapter {
         }
     }
 
-    private downloadThumbnail(h: DeviceHandle, url: string): Promise<Buffer> {
+    /** Fetch an event's thumbnail from the cloud, or from the HomeBase when the cloud does not have it. */
+    private async fetchThumbnail(h: DeviceHandle, url: string | undefined, files: string[]): Promise<Buffer> {
+        let failure: unknown = new Error('the event named no address');
+        if (url) {
+            try {
+                return await this.downloadThumbnail(h, url);
+            } catch (e) {
+                failure = e;
+            }
+        }
+        let stationFailure = '';
+        for (const file of files) {
+            try {
+                const image = this.decodeThumbnail(h, await this.stationImage(h, file));
+                if (completeJpeg(image)) {
+                    this.log.debug(`${h.sn}: event thumbnail read from the HomeBase (${file})`);
+                    return image;
+                }
+                stationFailure = `no JPEG, ${image.length} bytes, begins ${image.subarray(0, 16).toString('hex')}`;
+            } catch (e) {
+                stationFailure = errText(e);
+            }
+            this.log.debug(`${h.sn}: ${file} not read from the HomeBase: ${stationFailure}`);
+        }
+        if (!files.length && !this.isOwnStation(h)) {
+            this.log.debug(`${h.sn}: the event names no picture on the HomeBase`);
+        }
+        throw new Error(downloadError(failure) + (stationFailure && `; from the HomeBase: ${stationFailure}`));
+    }
+
+    private async downloadThumbnail(h: DeviceHandle, url: string): Promise<Buffer> {
         if (!this.eufy) {
             throw new Error('not connected to eufy');
         }
-        return this.eufy.api.downloadImage(url, this.p2pDids.get(h.rec.stationSn || h.sn));
+        // without a P2P id the SDK leaves the older wrapper closed, so that other keys can be tried here
+        return this.decodeThumbnail(h, await this.eufy.api.downloadImage(url));
+    }
+
+    private decodeThumbnail(h: DeviceHandle, data: Buffer): Buffer {
+        if (!this.sdk) {
+            return data;
+        }
+        const did = this.p2pDids.get(h.rec.stationSn || h.sn);
+        return decodeThumbnail(this.sdk.normalizePushImage(data), did, this.sdk, m => this.log.debug(`${h.sn}: ${m}`));
+    }
+
+    /** A picture from the storage of the camera's HomeBase. */
+    private async stationImage(h: DeviceHandle, file: string): Promise<Buffer> {
+        const { eufy } = this;
+        const station = h.rec.stationSn;
+        if (!eufy || !station) {
+            throw new Error('not connected to eufy');
+        }
+        try {
+            return await eufy.readStationImage(station, file, { timeoutMs: 10_000 });
+        } catch (e) {
+            // the SDK has this call only for a HomeBase on WebRTC; any other answers over its P2P session
+            if (!/not an RTC station/.test(errText(e))) {
+                throw e;
+            }
+        }
+        await eufy.connectStation(station, AbortSignal.timeout(STATION_CONNECT_MS));
+        const session = eufy.getP2pSessions().get(station) as ImageSession | undefined;
+        if (!session) {
+            throw new Error('no connection to the HomeBase');
+        }
+        const raw = (this.devices.get(station)?.rec ?? h.rec).raw as
+            { member?: { admin_user_id?: unknown } } | undefined;
+        const admin = raw?.member?.admin_user_id;
+        const accountId = typeof admin === 'string' && admin ? admin : eufy.api.auth?.userId;
+        return await requestStationImage(session, file, accountId, this.adapterTimers());
     }
 
     /**
@@ -1163,6 +1238,27 @@ class EufyNext extends utils.Adapter {
         } catch {
             return undefined;
         }
+    }
+
+    /** The SDK offers `zoom` only where the camera reports a zoom lens, but does not describe its argument. */
+    private async buildPtzZoomObject(h: DeviceHandle): Promise<void> {
+        if (typeof this.capObject(h, 'ptz')?.zoom !== 'function') {
+            return;
+        }
+        const base = `${h.oid}.ptz`;
+        await this.ensureChannel(base, 'Ptz');
+        await this.ensureState(
+            `${base}.zoom`,
+            { ...stateDef('Zoom factor (1 = normal)', 'number', 'level'), write: true, min: 1 },
+            { command: true },
+        );
+        this.writeHandlers.set(`${this.namespace}.${base}.zoom`, async val => {
+            const factor = Number(val);
+            if (!(factor >= 1)) {
+                throw new Error(`${String(val)} is not a zoom factor (1 = normal, e.g. 2 or 4)`);
+            }
+            await this.callPath(h, 'ptz', 'zoom', [factor]);
+        });
     }
 
     private async buildPtzPresetObjects(h: DeviceHandle): Promise<void> {

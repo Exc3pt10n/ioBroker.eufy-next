@@ -1,12 +1,12 @@
 /**
  * The thumbnail of a detection event. eufy publishes it some seconds after the push that announces it (a 404 until
  * then). The SDK fetches it on its own and tries again for about 6 s; after that it gives the address up, so the
- * adapter asks the cloud itself a few more times.
+ * adapter fetches the picture itself, at once and a few more times.
  */
 
 /** When the SDK's stored thumbnail is looked at, in ms after the event. The SDK's own attempts end after about 6 s. */
 const STORED_AT_MS = [3000, 7000, 10_000];
-/** When the adapter downloads the thumbnail itself, in ms after the event. */
+/** When the adapter fetches the thumbnail itself, in ms after the event; also as soon as the SDK has given it up. */
 const DOWNLOAD_AT_MS = [15_000, 30_000, 60_000];
 /** Bytes some thumbnails carry behind the end of the picture. */
 const MAX_TRAILER_BYTES = 1024;
@@ -16,7 +16,7 @@ export interface EventImageOptions {
     isOld: (image: Buffer) => boolean;
     /** The SDK's stored thumbnail now; rejects while there is none. */
     stored: () => Promise<unknown>;
-    /** Fetch this event's thumbnail from the cloud; absent when the event named no address. */
+    /** Fetch this event's thumbnail from the cloud or the station; absent when the event named neither. */
     download?: () => Promise<Buffer>;
     delay: (ms: number) => Promise<unknown>;
     /** True once the picture is no longer wanted (a newer one is stored, the adapter stops). */
@@ -42,8 +42,14 @@ export function completeJpeg(data: Buffer): Buffer | undefined {
     return data.subarray(0, end + 2);
 }
 
+/** Whether the SDK's stored thumbnail will not come any more (`reason` of its StoredSnapshotUnavailableError). */
+function gaveUp(e: unknown): boolean {
+    const { reason } = (e ?? {}) as { reason?: unknown };
+    return reason === 'invalid-image' || reason === 'download-failed' || reason === 'not-observed';
+}
+
 /** The SDK's download errors carry the HTTP status or the kind of failure next to a general message. */
-function downloadError(e: unknown): string {
+export function downloadError(e: unknown): string {
     const { status, mediaFailure } = (e ?? {}) as { status?: unknown; mediaFailure?: unknown };
     const detail = typeof status === 'number' ? `HTTP ${status}` : mediaFailure;
     const message = e instanceof Error ? e.message : String(e);
@@ -55,6 +61,7 @@ export async function waitForEventImage(o: EventImageOptions): Promise<EventImag
     let failure = 'no thumbnail arrived';
     let unreadable: Buffer | undefined;
     let elapsed = 0;
+    const downloadAt = [...DOWNLOAD_AT_MS];
     const waitUntil = async (at: number): Promise<boolean> => {
         await o.delay(at - elapsed);
         elapsed = at;
@@ -71,9 +78,13 @@ export async function waitForEventImage(o: EventImageOptions): Promise<EventImag
             }
         } catch (e) {
             failure = e instanceof Error ? e.message : String(e);
+            if (o.download && gaveUp(e)) {
+                downloadAt.unshift(at);
+                break;
+            }
         }
     }
-    for (const at of o.download ? DOWNLOAD_AT_MS : []) {
+    for (const at of o.download ? downloadAt : []) {
         if (!(await waitUntil(at))) {
             return {};
         }

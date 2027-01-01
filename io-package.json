@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "eufy-next",
-        "version": "0.14.0",
+        "version": "0.15.0",
         "news": {
+            "0.15.0": {
+                "en": "Event thumbnails that arrived unreadable (T8172) are decrypted, and those missing in the cloud are read from the HomeBase (e.g. doorbell T8210). New: ptz.zoom for cameras with a zoom lens.",
+                "de": "Unlesbare Vorschaubilder von Ereignissen (T8172) werden entschlüsselt, in der Cloud fehlende von der HomeBase gelesen (z. B. Türklingel T8210). Neu: ptz.zoom für Kameras mit Zoom.",
+                "ru": "Нечитаемые снимки событий (T8172) расшифровываются, а отсутствующие в облаке считываются с HomeBase (например, звонок T8210). Новое: ptz.zoom для камер с зумом.",
+                "pt": "As miniaturas de eventos ilegíveis (T8172) são decifradas e as que faltam na nuvem são lidas da HomeBase (p. ex. campainha T8210). Novo: ptz.zoom para câmaras com zoom.",
+                "nl": "Onleesbare miniaturen van gebeurtenissen (T8172) worden ontsleuteld en miniaturen die in de cloud ontbreken, worden van de HomeBase gelezen (bijv. deurbel T8210). Nieuw: ptz.zoom voor camera's met zoom.",
+                "fr": "Les miniatures d'événements illisibles (T8172) sont déchiffrées et celles absentes du cloud sont lues sur la HomeBase (p. ex. sonnette T8210). Nouveau : ptz.zoom pour les caméras avec zoom.",
+                "it": "Le miniature degli eventi illeggibili (T8172) vengono decifrate e quelle mancanti nel cloud vengono lette dalla HomeBase (ad es. campanello T8210). Novità: ptz.zoom per le telecamere con zoom.",
+                "es": "Las miniaturas de eventos ilegibles (T8172) se descifran y las que faltan en la nube se leen de la HomeBase (p. ej. timbre T8210). Nuevo: ptz.zoom para cámaras con zoom.",
+                "pl": "Nieczytelne miniatury zdarzeń (T8172) są odszyfrowywane, a brakujące w chmurze odczytywane z HomeBase (np. dzwonek T8210). Nowość: ptz.zoom dla kamer z zoomem.",
+                "uk": "Нечитабельні мініатюри подій (T8172) розшифровуються, а відсутні в хмарі зчитуються з HomeBase (наприклад, дзвінок T8210). Нове: ptz.zoom для камер із зумом.",
+                "zh-cn": "无法读取的事件缩略图（T8172）现在会被解密，云端缺失的缩略图将从 HomeBase 读取（例如门铃 T8210）。新增：支持变焦的摄像头提供 ptz.zoom。"
+            },
             "0.14.0": {
                 "en": "New: record a clip of a camera as an MP4 file (clip.record). A livestream now ends 20 seconds after the last player was closed (adjustable).",
                 "de": "Neu: Clip einer Kamera als MP4-Datei aufnehmen (clip.record). Ein Livestream endet jetzt 20 Sekunden nach dem Schließen des letzten Players (einstellbar).",
@@ -80,19 +93,6 @@
                 "pl": "Używa eufy-sdk 0.8: ptz.presetGoto ponownie przechodzi do presetu (SDK wysyła polecenie przejścia 6035, wcześniej zapisu); obsługiwane są zamki T85F0, T85F1, T85D2 i T85P1, głośność dzwonka jest osobnym stanem. Nowe polecenia odkurzaczy i kosiarek nie są opisane w SDK, więc są dostępne tylko przez listActions/callAction.",
                 "uk": "Використовує eufy-sdk 0.8: ptz.presetGoto знову переводить камеру на пресет (SDK надсилає команду переходу 6035, раніше — команду збереження); підтримуються замки T85F0, T85F1, T85D2 і T85P1, гучність дзвінка стала окремим станом. Нові команди пилососів і газонокосарок не описані в SDK, тому доступні лише через listActions/callAction.",
                 "zh-cn": "使用 eufy-sdk 0.8：ptz.presetGoto 重新让摄像头转到预设位（SDK 发送跳转命令 6035，之前发送的是保存命令）；支持 T85F0、T85F1、T85D2 和 T85P1 门锁，门铃音量成为独立状态。SDK 新增的扫地机和割草机命令未被其描述，因此只能通过 listActions/callAction 调用。"
-            },
-            "0.10.0": {
-                "en": "eufy-sdk 0.7: settings and their choices follow eufy's product description. Breaking: some choices have new numbers (e.g. night vision, notification style) and settings the product does not have are removed - check your scripts. The setting \"Value cache TTL\" is gone.",
-                "de": "eufy-sdk 0.7: Einstellungen und ihre Auswahlwerte folgen der Produktbeschreibung von eufy. Breaking: Einige Auswahlwerte haben neue Zahlen (z. B. Nachtsicht, Benachrichtigungsstil), und Einstellungen, die das Produkt nicht hat, entfallen - bitte Skripte prüfen. Die Einstellung \"Werte-Cache-Dauer\" entfällt.",
-                "ru": "eufy-sdk 0.7: настройки и их варианты соответствуют описанию продукта eufy. Несовместимо: у некоторых вариантов новые числа (например, ночное видение, стиль уведомлений), а настройки, которых нет у продукта, удалены - проверьте скрипты. Настройка \"Время жизни кэша значений\" удалена.",
-                "pt": "eufy-sdk 0.7: as definições e as suas opções seguem a descrição do produto da eufy. Incompatível: algumas opções têm novos números (p. ex. visão noturna, estilo de notificação) e as definições que o produto não tem são removidas - verifique os seus scripts. A definição \"Validade da cache de valores\" foi removida.",
-                "nl": "eufy-sdk 0.7: instellingen en hun keuzes volgen de productbeschrijving van eufy. Breaking: sommige keuzes hebben nieuwe nummers (bijv. nachtzicht, meldingsstijl) en instellingen die het product niet heeft, vervallen - controleer je scripts. De instelling \"Geldigheid waardecache\" vervalt.",
-                "fr": "eufy-sdk 0.7 : les réglages et leurs choix suivent la description du produit fournie par eufy. Incompatible : certains choix ont de nouveaux numéros (p. ex. vision nocturne, style de notification) et les réglages absents du produit sont supprimés - vérifiez vos scripts. Le réglage « Durée de validité du cache des valeurs » disparaît.",
-                "it": "eufy-sdk 0.7: le impostazioni e le loro scelte seguono la descrizione del prodotto di eufy. Incompatibile: alcune scelte hanno nuovi numeri (ad es. visione notturna, stile di notifica) e le impostazioni che il prodotto non ha vengono rimosse - controllare gli script. L'impostazione \"Durata della cache dei valori\" è stata rimossa.",
-                "es": "eufy-sdk 0.7: los ajustes y sus opciones siguen la descripción del producto de eufy. Incompatible: algunas opciones tienen nuevos números (p. ej. visión nocturna, estilo de notificación) y se eliminan los ajustes que el producto no tiene - revise sus scripts. Se elimina el ajuste \"Validez de la caché de valores\".",
-                "pl": "eufy-sdk 0.7: ustawienia i ich opcje odpowiadają opisowi produktu eufy. Niezgodność: niektóre opcje mają nowe numery (np. tryb nocny, styl powiadomień), a ustawienia, których produkt nie ma, są usuwane - sprawdź swoje skrypty. Usunięto ustawienie \"Czas ważności pamięci podręcznej wartości\".",
-                "uk": "eufy-sdk 0.7: налаштування та їхні варіанти відповідають опису продукту eufy. Несумісно: деякі варіанти мають нові числа (наприклад, нічне бачення, стиль сповіщень), а налаштування, яких немає у продукту, видалено - перевірте скрипти. Налаштування \"Час життя кешу значень\" видалено.",
-                "zh-cn": "eufy-sdk 0.7：设置及其选项遵循 eufy 的产品描述。不兼容变更：部分选项使用新的数值（例如夜视、通知样式），产品不具备的设置会被移除，请检查您的脚本。已移除设置“数值缓存有效期”。"
             }
         },
         "titleLang": {
