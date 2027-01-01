@@ -27,6 +27,8 @@ declare global {
             clipDurationSec: number;
             /** livestreams have a fixed address that starts them; go2rtc then runs all the time */
             liveOnDemand: boolean;
+            /** a page per camera sends the browser's microphone to its speaker; go2rtc then runs all the time */
+            liveTalk: boolean;
             /** how long a livestream started for an event waits for its first viewer */
             livePrewarmSec: number;
             /** length of info.recentEvents; 0 = off */

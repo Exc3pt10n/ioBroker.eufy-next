@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "eufy-next",
-        "version": "0.16.1",
+        "version": "0.17.0",
         "news": {
+            "0.17.0": {
+                "en": "New option: talk through the camera from the browser with speaker.talkUrl (needs HTTPS). New: events.personDetected.personName names the person whose face the HomeBase 3 recognised.",
+                "de": "Neue Option: im Browser über die Kamera sprechen mit speaker.talkUrl (braucht HTTPS). Neu: events.personDetected.personName nennt die Person, deren Gesicht die HomeBase 3 erkannt hat.",
+                "ru": "Новая опция: разговор через камеру из браузера с помощью speaker.talkUrl (требуется HTTPS). Новое: events.personDetected.personName содержит имя человека, лицо которого распознала HomeBase 3.",
+                "pt": "Nova opção: falar através da câmara a partir do navegador com speaker.talkUrl (requer HTTPS). Novo: events.personDetected.personName indica a pessoa cujo rosto a HomeBase 3 reconheceu.",
+                "nl": "Nieuwe optie: via de camera praten vanuit de browser met speaker.talkUrl (vereist HTTPS). Nieuw: events.personDetected.personName noemt de persoon van wie de HomeBase 3 het gezicht herkende.",
+                "fr": "Nouvelle option : parler via la caméra depuis le navigateur avec speaker.talkUrl (nécessite HTTPS). Nouveau : events.personDetected.personName indique la personne dont la HomeBase 3 a reconnu le visage.",
+                "it": "Nuova opzione: parlare attraverso la telecamera dal browser con speaker.talkUrl (richiede HTTPS). Novità: events.personDetected.personName indica la persona di cui HomeBase 3 ha riconosciuto il volto.",
+                "es": "Nueva opción: hablar a través de la cámara desde el navegador con speaker.talkUrl (requiere HTTPS). Nuevo: events.personDetected.personName indica la persona cuyo rostro reconoció la HomeBase 3.",
+                "pl": "Nowa opcja: rozmowa przez kamerę z przeglądarki za pomocą speaker.talkUrl (wymaga HTTPS). Nowość: events.personDetected.personName podaje osobę, której twarz rozpoznała HomeBase 3.",
+                "uk": "Нова опція: розмова через камеру з браузера за допомогою speaker.talkUrl (потрібен HTTPS). Нове: events.personDetected.personName містить ім'я людини, обличчя якої розпізнала HomeBase 3.",
+                "zh-cn": "新选项：通过 speaker.talkUrl 在浏览器中经摄像头通话（需要 HTTPS）。新增：events.personDetected.personName 显示 HomeBase 3 识别出的人员姓名。"
+            },
             "0.16.1": {
                 "en": "Missing event thumbnails are also looked for next to the recording on the HomeBase 3. recording.load reports when the last event was not recorded. A livestream opened again right after its end no longer stops after a few seconds.",
                 "de": "Fehlende Vorschaubilder werden auch neben der Aufnahme auf der HomeBase 3 gesucht. recording.load meldet, wenn das letzte Ereignis nicht aufgezeichnet wurde. Ein direkt nach seinem Ende wieder geöffneter Livestream bricht nicht mehr nach einigen Sekunden ab.",
@@ -80,19 +93,6 @@
                 "pl": "Transmisje uruchamiają się szybciej, a druga próba używa nowego strumienia kamery. Obraz zdarzenia dzwonka jest zapisywany także wtedy, gdy w międzyczasie otwarto transmisję. Polecenia PTZ są powtarzane raz, jeśli połączenie zostało zamknięte.",
                 "uk": "Трансляції запускаються швидше, а друга спроба використовує новий потік камери. Знімок події дзвінка зберігається й тоді, коли в цей час відкривається трансляція. Команди PTZ повторюються один раз, якщо з'єднання було закрито.",
                 "zh-cn": "直播启动更快，第二次尝试会使用新的摄像头流。即使期间打开了直播，门铃事件的图片也会被保存。如果连接已关闭，PTZ 命令会重复发送一次。"
-            },
-            "0.13.0": {
-                "en": "go2rtc 1.11.0 instead of 1.9.4: the still from an H.265 livestream works. The adapter now downloads go2rtc itself from GitHub (fixed version, checksum verified); without access to github.com set the path to an own go2rtc.",
-                "de": "go2rtc 1.11.0 statt 1.9.4: Das Standbild aus einem H.265-Livestream funktioniert. Der Adapter lädt go2rtc jetzt selbst von GitHub (feste Version, geprüfte Prüfsumme); ohne Zugriff auf github.com den Pfad zu einem eigenen go2rtc angeben.",
-                "ru": "go2rtc 1.11.0 вместо 1.9.4: работает снимок из трансляции H.265. Теперь адаптер сам загружает go2rtc с GitHub (фиксированная версия, контрольная сумма проверяется); без доступа к github.com укажите путь к собственному go2rtc.",
-                "pt": "go2rtc 1.11.0 em vez de 1.9.4: a imagem fixa de uma transmissão H.265 funciona. O adaptador transfere agora o go2rtc do GitHub (versão fixa, soma de verificação confirmada); sem acesso a github.com, indique o caminho para um go2rtc próprio.",
-                "nl": "go2rtc 1.11.0 in plaats van 1.9.4: het stilstaande beeld uit een H.265-livestream werkt. De adapter downloadt go2rtc nu zelf van GitHub (vaste versie, gecontroleerde checksum); stel zonder toegang tot github.com het pad naar een eigen go2rtc in.",
-                "fr": "go2rtc 1.11.0 au lieu de 1.9.4 : l'image fixe d'une diffusion H.265 fonctionne. L'adaptateur télécharge désormais go2rtc depuis GitHub (version fixe, somme de contrôle vérifiée) ; sans accès à github.com, indiquez le chemin vers un go2rtc personnel.",
-                "it": "go2rtc 1.11.0 invece di 1.9.4: il fermo immagine da una diretta H.265 funziona. L'adattatore scarica ora go2rtc da GitHub (versione fissa, checksum verificato); senza accesso a github.com indicare il percorso di un go2rtc proprio.",
-                "es": "go2rtc 1.11.0 en lugar de 1.9.4: la imagen fija de una transmisión H.265 funciona. El adaptador descarga ahora go2rtc de GitHub (versión fija, suma de comprobación verificada); sin acceso a github.com, indique la ruta a un go2rtc propio.",
-                "pl": "go2rtc 1.11.0 zamiast 1.9.4: działa zdjęcie z transmisji H.265. Adapter sam pobiera teraz go2rtc z GitHuba (stała wersja, sprawdzana suma kontrolna); bez dostępu do github.com należy podać ścieżkę do własnego go2rtc.",
-                "uk": "go2rtc 1.11.0 замість 1.9.4: працює знімок із трансляції H.265. Тепер адаптер сам завантажує go2rtc з GitHub (фіксована версія, контрольна сума перевіряється); без доступу до github.com вкажіть шлях до власного go2rtc.",
-                "zh-cn": "go2rtc 1.11.0 取代 1.9.4：H.265 直播的静态图可用。适配器现在自行从 GitHub 下载 go2rtc（固定版本，校验校验和）；无法访问 github.com 时，请设置自定义 go2rtc 的路径。"
             }
         },
         "titleLang": {
@@ -199,6 +199,7 @@
         "liveMaxDurationSec": 120,
         "liveIdleSec": 20,
         "liveOnDemand": false,
+        "liveTalk": false,
         "livePrewarmSec": 60,
         "clipDurationSec": 10,
         "liveRtspUsername": "",

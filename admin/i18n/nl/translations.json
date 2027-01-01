@@ -64,5 +64,7 @@
     "Fixed livestream addresses that start the camera when opened (go2rtc then runs all the time)": "Vaste livestreamadressen die de camera bij het openen starten (go2rtc draait dan altijd)",
     "livestream.fixedUrl / fixedRtsp: every player that opens them wakes the camera, also battery cameras": "livestream.fixedUrl / fixedRtsp: elke speler die ze opent, wekt de camera, ook accucamera's",
     "Wait for a viewer after an event (seconds)": "Na een gebeurtenis op een kijker wachten (seconden)",
-    "For cameras with <serial>.livestream.autoStart: the stream ends when nobody opens it within this time": "Voor camera's met <serienummer>.livestream.autoStart: de stream eindigt als niemand hem binnen deze tijd opent"
+    "For cameras with <serial>.livestream.autoStart: the stream ends when nobody opens it within this time": "Voor camera's met <serienummer>.livestream.autoStart: de stream eindigt als niemand hem binnen deze tijd opent",
+    "Talk through the camera from the browser (go2rtc then runs all the time)": "Via de camera spreken vanuit de browser (go2rtc draait dan altijd)",
+    "speaker.talkUrl: the page sends the microphone while it is open. Browsers need HTTPS for this. Everybody who can open the page can talk through the camera.": "speaker.talkUrl: de pagina verzendt de microfoon zolang ze open is. Browsers vereisen hiervoor HTTPS. Iedereen die de pagina kan openen, kan via de camera spreken."
 }

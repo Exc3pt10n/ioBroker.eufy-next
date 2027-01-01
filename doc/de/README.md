@@ -41,6 +41,8 @@ anbietet (z. B. `camera.nightVision`, `battery.level`, `arming.mode`, `light.bri
   Sie kommen wie bei der App als Push-Benachrichtigung von eufy. Die Benachrichtigungen der Kameras müssen deshalb in der
   eufy-App eingeschaltet bleiben, in den Einstellungen der Kamera und im aktiven Sicherheitsmodus. Soll das Handy still
   bleiben, die Benachrichtigungen in den Systemeinstellungen des Handys ausschalten.
+- **Erkannte Person:** Hat eine HomeBase 3 ein Gesicht erkannt, steht der in der eufy-App vergebene Name in
+  `events.personDetected.personName` und die Nummer in `personId`, sonst sind sie leer und 0.
 - **Snapshots** von Kameras: `snapshot.url` (Datei), `snapshot.dataUrl` (für `<img src>`), aktualisiert bei Ereignissen
   mit Vorschaubild. Dafür in der eufy-App eine Benachrichtigungsart *mit Vorschaubild* wählen. Stellt eufy das Bild
   verspätet bereit, holt der Adapter es bis zu eine Minute nach dem Ereignis.
@@ -71,6 +73,11 @@ anbietet (z. B. `camera.nightVision`, `battery.level`, `arming.mode`, `light.bri
   `recording.eventTime`. Die HomeBase zeichnet nicht jedes Klingeln auf; dann steht das in `recording.error`.
 - **Durchsagen:** `speaker.play` spielt eine Tondatei (voller Pfad auf dem ioBroker-Host oder http-Adresse, höchstens 60 s) über
   den Lautsprecher der Kamera oder Klingel. Für Text die Datei mit einem Sprachausgabe-Adapter erzeugen.
+- **Gegensprechen im Browser** (Option, standardmäßig aus): `speaker.talkUrl` ist eine Seite, die das Mikrofon an die Kamera
+  überträgt, solange sie geöffnet ist. Browser erlauben das Mikrofon nur über HTTPS; dazu HTTPS für den Player einschalten und
+  ein Zertifikat wählen, dem der Browser vertraut. Ein iframe braucht zusätzlich `allow="microphone"`. Das Gespräch endet
+  etwa 3 Sekunden nach dem Schließen der Seite, spätestens nach der Höchstdauer des Livestreams. Die Seite hat keine Anmeldung:
+  Jeder, der sie im Netz öffnen kann, kann über die Kamera sprechen. Jedes Öffnen weckt die Kamera.
 - **Clips:** `clip.record` speichert die nächsten Sekunden einer Kamera (Standard 10 s) als MP4 mit Ton. Läuft kein
   Livestream, startet der Adapter einen und beendet ihn danach. `clip.updated` ändert sich, wenn der Clip fertig ist;
   `clip.path` ist die Datei auf dem ioBroker-Host, `clip.url` die Adresse im ioBroker-Dateisystem. Jeder neue Clip ersetzt

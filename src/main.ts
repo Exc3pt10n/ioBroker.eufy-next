@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import * as path from 'node:path';
+import type { Readable } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type {
     AnyDeviceEvent,
@@ -34,9 +35,10 @@ import {
     sanitizeId,
     toStateValue,
 } from './lib/mapping';
+import { firstSound, talk, untilSilent } from './lib/talk';
 import { type TalkbackLike, announce, loadSound } from './lib/announce';
 import { recordClip } from './lib/clip';
-import { EventHistory, type HistoryEntry } from './lib/event-history';
+import { EventHistory, type HistoryEntry, recognisedPerson } from './lib/event-history';
 import { Go2rtcBinary, hasGo2rtcFor } from './lib/go2rtc-binary';
 import {
     type AudioProfile,
@@ -50,6 +52,7 @@ import {
     UNWATCHED,
     detectHostname,
     playerUrls,
+    talkUrl,
     usedPorts,
     pushUrl,
 } from './lib/livestream';
@@ -201,6 +204,8 @@ class EufyNext extends utils.Adapter {
     private readonly recordingLoads = new Set<string>();
     /** Cameras an announcement is being played on. */
     private readonly speaking = new Set<string>();
+    /** The latest conversation from a browser, by camera. */
+    private readonly talks = new Map<string, { abort: AbortController; done: Promise<void> }>();
     private ffmpegBin?: string;
     private unloading = false;
     /** Certificate + key for the HTTPS player, loaded once at start. */
@@ -675,6 +680,12 @@ class EufyNext extends utils.Adapter {
             this.bg(this.prewarm(h, e.eventName));
         }
         await this.setStateAsync(`${base}.payload`, JSON.stringify(e), true);
+        if (e.eventName === 'personDetected') {
+            // before `lastTriggered`, so that a script it triggers reads the right name
+            const person = recognisedPerson(e as unknown as Record<string, unknown>);
+            await this.setStateAsync(`${base}.personName`, person.name, true);
+            await this.setStateAsync(`${base}.personId`, person.id, true);
+        }
         await this.setStateAsync(`${base}.lastTriggered`, now, true);
         await this.setStateAsync(`${base}.triggered`, true, true);
         await this.setStateAsync(`${h.oid}.events.lastEvent`, e.eventName, true);
@@ -1009,6 +1020,11 @@ class EufyNext extends utils.Adapter {
         await this.ensureState(`${base}.triggered`, stateDef('Triggered', 'boolean', eventRole(eventName)));
         await this.ensureState(`${base}.lastTriggered`, stateDef('Last triggered', 'number', 'value.time'));
         await this.ensureState(`${base}.payload`, stateDef('Event payload', 'string', 'json'));
+        if (eventName === 'personDetected') {
+            const who = 'of the recognised person';
+            await this.ensureState(`${base}.personName`, stateDef(`Name ${who} (empty: unknown)`, 'string', 'text'));
+            await this.ensureState(`${base}.personId`, stateDef(`Number ${who} (0: unknown)`, 'number', 'value'));
+        }
         this.createdObjects.add(base);
     }
 
@@ -1588,7 +1604,10 @@ class EufyNext extends utils.Adapter {
             rtspPassword: this.config.liveRtspPassword || undefined,
             https: this.liveCerts,
             configFile: path.join(this.dataDir(), 'go2rtc.json'),
-            onDemandSource: this.onDemand && (stream => this.onDemand!.source(stream)),
+            onDemandSource:
+                this.onDemand && this.config.liveOnDemand ? stream => this.onDemand!.source(stream) : undefined,
+            talkSources:
+                this.onDemand && this.config.liveTalk ? stream => this.onDemand!.talkSources(stream) : undefined,
             timers: this.adapterTimers(),
         };
         return this.go2rtcOpts;
@@ -1632,8 +1651,8 @@ class EufyNext extends utils.Adapter {
             return Promise.resolve();
         });
         await this.ensureSwitch(`${base}.autoStart`, 'Start when the doorbell rings or a person is detected');
-        const opts = this.onDemand && this.liveOptions();
-        if (opts) {
+        const opts = this.liveOptions();
+        if (opts?.onDemandSource) {
             const fixed = playerUrls(opts, fixedStream(h.oid));
             const what = 'starts the livestream when opened';
             await this.ensureState(`${base}.fixedUrl`, stateDef(`Fixed player URL (${what})`, 'string', 'url'));
@@ -1820,6 +1839,14 @@ class EufyNext extends utils.Adapter {
         if (!this.speaking.has(h.sn)) {
             await this.setStateAsync(`${base}.playing`, false, true);
         }
+        const opts = this.liveOptions();
+        if (opts?.talkSources) {
+            await this.ensureState(
+                `${base}.talkUrl`,
+                stateDef('Page that sends the microphone to the camera while it is open', 'string', 'url'),
+            );
+            await this.setStateAsync(`${base}.talkUrl`, talkUrl(opts, h.oid), true);
+        }
         this.writeHandlers.set(`${this.namespace}.${base}.play`, async val => {
             const source = String(val ?? '').trim();
             if (source) {
@@ -1840,6 +1867,39 @@ class EufyNext extends utils.Adapter {
             delay: ms => this.delay(ms),
             signal,
         });
+    }
+
+    /** A browser sends its microphone for a camera's speaker. Resolves when it has stopped doing so. */
+    private async talkTo(stream: string, microphone: Readable): Promise<void> {
+        const h = [...this.devices.values()].find(d => d.oid === stream);
+        const camera = h && this.capObject(h, 'camera');
+        const talkback = camera?.talkback as (() => Promise<TalkbackLike>) | undefined;
+        // the camera is only woken up once somebody is really there
+        if (h && typeof talkback === 'function' && (await firstSound(microphone)) && !this.unloading) {
+            // a page opened again takes over from its predecessor, which go2rtc notices late
+            const previous = this.talks.get(h.sn);
+            previous?.abort.abort();
+            await previous?.done;
+            this.log.info(`${h.manifest.name}: a browser talks to the camera`);
+            const abort = new AbortController();
+            const maxSec = clampNumber(this.config.liveMaxDurationSec, 0, 86_400, 120);
+            const base = `${h.oid}.speaker`;
+            const done = this.runJob(h, this.speaking, `${base}.playing`, `${base}.error`, 'conversation ended', () =>
+                talk({
+                    ffmpeg: this.ffmpeg(),
+                    microphone,
+                    open: () => talkback.call(camera),
+                    maxMs: maxSec * 1000,
+                    signal: AbortSignal.any([this.clipAbort.signal, abort.signal]),
+                    timers: this.adapterTimers(),
+                }),
+            );
+            this.talks.set(h.sn, { abort, done });
+            await done;
+        }
+        if (!this.unloading) {
+            await untilSilent(microphone, this.adapterTimers());
+        }
     }
 
     /** Run something a camera does once at a time, and show in its states that it runs and why it failed. */
@@ -1909,15 +1969,18 @@ class EufyNext extends utils.Adapter {
     }
 
     private async startOnDemand(): Promise<void> {
-        if (this.config.liveEnabled === false || !this.config.liveOnDemand) {
+        if (this.config.liveEnabled === false || (!this.config.liveOnDemand && !this.config.liveTalk)) {
             return;
         }
-        const server = new OnDemandServer(stream => this.openFixedStream(stream));
+        const server = new OnDemandServer(
+            stream => this.openFixedStream(stream),
+            (stream, microphone) => this.talkTo(stream, microphone),
+        );
         try {
             await server.listen();
             this.onDemand = server;
         } catch (e) {
-            this.log.warn(`No fixed livestream addresses: ${errText(e)}`);
+            this.log.warn(`No fixed livestream addresses and no intercom: ${errText(e)}`);
         }
     }
 

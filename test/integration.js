@@ -74,6 +74,7 @@ tests.integration(path.join(__dirname, ".."), {
                         liveIdleSec: 2,
                         clipDurationSec: 3,
                         liveOnDemand: true,
+                        liveTalk: true,
                         livePrewarmSec: 5,
                     },
                 });
@@ -374,6 +375,25 @@ tests.integration(path.join(__dirname, ".."), {
                 await waitFor(() => sent().some((e) => e.type === "talkStop"), "speaker closed");
                 if ((await st(`${P}.speaker.error`)).val !== "") throw new Error("speaker.error not empty");
 
+                // a browser's microphone on the camera's speaker: go2rtc's source, run here with a tone instead of a voice
+                if (!String((await st(`${P}.speaker.talkUrl`)).val).includes("src=T8420FAKE0001_talk&media=microphone")) throw new Error("talkUrl");
+                const go2rtc = JSON.parse(fs.readFileSync(path.join(harness["testDir"], "iobroker-data", "eufy-next.0", "go2rtc.json"), "utf-8"));
+                const [, script, address] = /^exec:"[^"]+" "([^"]+)" ([^#]+)#backchannel=1/.exec(go2rtc.streams.T8420FAKE0001_talk[0]);
+                const talks = () => sent().filter((e) => e.type === "talk").length;
+                const talked = talks();
+                const { spawn } = require("node:child_process");
+                const voice = spawn(ffmpeg, ["-loglevel", "error", "-re", "-f", "lavfi", "-i", "sine=sample_rate=16000", "-t", "3", "-f", "s16le", "-ac", "1", "pipe:1"]);
+                const source = spawn(process.execPath, [script, address], { stdio: ["pipe", "inherit", "inherit"] });
+                const ended = new Promise((resolve) => source.on("exit", resolve));
+                voice.stdout.pipe(source.stdin);
+                await waitFor(async () => (await st(`${P}.speaker.playing`))?.val === true, "conversation");
+                await ended;
+                await waitFor(() => talks() === talked + 1, "microphone on the speaker");
+                const heard = sent().filter((e) => e.type === "talk").pop();
+                if (!heard.adts || heard.bytes < 4000) throw new Error(JSON.stringify(heard));
+                await waitFor(async () => (await st(`${P}.speaker.playing`))?.val === false, "conversation over");
+                if ((await st(`${P}.speaker.error`)).val !== "") throw new Error("speaker.error after the conversation");
+
                 // rings of a doorbell on a HomeBase 3: one it recorded, whose picture is only there, and one it did not
                 const send = (e) => {
                     fs.writeFileSync(`${event}.tmp`, JSON.stringify({ deviceSn: "T8410FAKE0002", eventName: "doorbellPress", noThumb: true, pic_filepath: "", ...e }));
@@ -394,6 +414,14 @@ tests.integration(path.join(__dirname, ".."), {
                 await load();
                 await waitFor(async () => String((await st(`${UNDESCRIBED}.recording.error`))?.val).includes("did not record it"), "missing recording reported");
                 if (sent().filter((e) => e.type === "recording").length !== loaded) throw new Error("older recording loaded");
+
+                // a face the HomeBase 3 recognised, and one it did not
+                const person = (id) => st(`${UNDESCRIBED}.events.personDetected.${id}`);
+                send({ eventName: "personDetected", person_id: 7, nick_name: "Alex" });
+                await waitFor(async () => (await person("personName"))?.val === "Alex", "name of the person");
+                if ((await person("personId")).val !== 7) throw new Error("personId");
+                send({ eventName: "personDetected", person_id: 0, nick_name: "Front door" });
+                await waitFor(async () => (await person("personName"))?.val === "", "unknown person");
 
                 // started again right after its end, a stream can end with the old one's battery budget: a new one follows
                 const run = (id) => harness.states.setStateAsync(`${P}.livestream.${id}`, { val: true, ack: false });

@@ -72,3 +72,10 @@ export class EventHistory {
         return this.entries;
     }
 }
+
+/** Whose face a HomeBase 3 recognised: the name given in the eufy app, and its number; empty and 0 when nobody's. */
+export function recognisedPerson(event: Record<string, unknown>): { name: string; id: number } {
+    const { person_id: id, nick_name: name } = event;
+    // without a number `nick_name` would not be a person's
+    return typeof id === 'number' && id > 0 && typeof name === 'string' && name ? { name, id } : { name: '', id: 0 };
+}

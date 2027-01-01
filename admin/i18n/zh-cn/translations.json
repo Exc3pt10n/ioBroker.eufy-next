@@ -64,5 +64,7 @@
     "Fixed livestream addresses that start the camera when opened (go2rtc then runs all the time)": "打开时自动启动摄像头的固定直播地址（go2rtc 将持续运行）",
     "livestream.fixedUrl / fixedRtsp: every player that opens them wakes the camera, also battery cameras": "livestream.fixedUrl / fixedRtsp：任何打开它们的播放器都会唤醒摄像头，包括电池摄像头",
     "Wait for a viewer after an event (seconds)": "事件发生后等待观看者（秒）",
-    "For cameras with <serial>.livestream.autoStart: the stream ends when nobody opens it within this time": "适用于启用 <序列号>.livestream.autoStart 的摄像头：在此时间内无人打开则直播结束"
+    "For cameras with <serial>.livestream.autoStart: the stream ends when nobody opens it within this time": "适用于启用 <序列号>.livestream.autoStart 的摄像头：在此时间内无人打开则直播结束",
+    "Talk through the camera from the browser (go2rtc then runs all the time)": "从浏览器通过摄像头讲话（go2rtc 将持续运行）",
+    "speaker.talkUrl: the page sends the microphone while it is open. Browsers need HTTPS for this. Everybody who can open the page can talk through the camera.": "speaker.talkUrl：页面打开期间会传输麦克风声音。浏览器要求使用 HTTPS。任何能打开该页面的人都可以通过摄像头讲话。"
 }
