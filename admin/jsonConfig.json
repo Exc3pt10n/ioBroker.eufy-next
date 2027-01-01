@@ -274,6 +274,31 @@
                     "help": "Recorded with <serial>.clip.record",
                     "xl": 3
                 },
+                "livePrewarmSec": {
+                    "type": "number",
+                    "min": 5,
+                    "max": 3600,
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 4,
+                    "lg": 3,
+                    "xl": 3,
+                    "disabled": "!data.liveEnabled",
+                    "label": "Wait for a viewer after an event (seconds)",
+                    "help": "For cameras with <serial>.livestream.autoStart: the stream ends when nobody opens it within this time"
+                },
+                "liveOnDemand": {
+                    "type": "checkbox",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12,
+                    "disabled": "!data.liveEnabled",
+                    "label": "Fixed livestream addresses that start the camera when opened (go2rtc then runs all the time)",
+                    "help": "livestream.fixedUrl / fixedRtsp: every player that opens them wakes the camera, also battery cameras"
+                },
                 "bind": {
                     "type": "ip",
                     "listenOnAllPorts": true,
@@ -467,6 +492,19 @@
                     "label": "Also provide the snapshot as data URL (snapshot.dataUrl, for vis image/HTML widgets)",
                     "lg": 8,
                     "xl": 8
+                },
+                "eventHistoryCount": {
+                    "type": "number",
+                    "newLine": true,
+                    "min": 0,
+                    "max": 50,
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 4,
+                    "lg": 3,
+                    "xl": 3,
+                    "label": "List of recent camera events (number, 0 = off)",
+                    "help": "info.recentEvents holds them as JSON with time, camera, event and picture"
                 },
                 "ffmpegPath": {
                     "type": "text",

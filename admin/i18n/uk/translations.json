@@ -58,5 +58,11 @@
     "End when nobody is watching (seconds, 0 = never)": "Завершувати, коли ніхто не дивиться (секунди, 0 = ніколи)",
     "Ends a livestream this long after the last player was closed": "Завершує трансляцію через цей час після закриття останнього плеєра",
     "Length of a clip (seconds)": "Довжина кліпу (секунди)",
-    "Recorded with <serial>.clip.record": "Записується через <serial>.clip.record"
+    "Recorded with <serial>.clip.record": "Записується через <serial>.clip.record",
+    "List of recent camera events (number, 0 = off)": "Список останніх подій камер (кількість, 0 = вимкнено)",
+    "info.recentEvents holds them as JSON with time, camera, event and picture": "info.recentEvents містить їх у форматі JSON: час, камера, подія та знімок",
+    "Fixed livestream addresses that start the camera when opened (go2rtc then runs all the time)": "Постійні адреси трансляцій, що запускають камеру під час відкриття (go2rtc тоді працює постійно)",
+    "livestream.fixedUrl / fixedRtsp: every player that opens them wakes the camera, also battery cameras": "livestream.fixedUrl / fixedRtsp: кожен плеєр, який їх відкриває, будить камеру, також акумуляторну",
+    "Wait for a viewer after an event (seconds)": "Чекати на глядача після події (секунди)",
+    "For cameras with <serial>.livestream.autoStart: the stream ends when nobody opens it within this time": "Для камер із <серійний номер>.livestream.autoStart: трансляція завершується, якщо за цей час її ніхто не відкрив"
 }

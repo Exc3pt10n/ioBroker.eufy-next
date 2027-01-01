@@ -41,6 +41,10 @@ anbietet (z. B. `camera.nightVision`, `battery.level`, `arming.mode`, `light.bri
 - **Snapshots** von Kameras: `snapshot.url` (Datei), `snapshot.dataUrl` (für `<img src>`), aktualisiert bei Ereignissen
   mit Vorschaubild. Dafür in der eufy-App eine Benachrichtigungsart *mit Vorschaubild* wählen. Stellt eufy das Bild
   verspätet bereit, holt der Adapter es bis zu eine Minute nach dem Ereignis.
+- **Ersatzbild:** Mit `snapshot.liveFallback` (je Kamera, standardmäßig aus) nimmt der Adapter ein Standbild der Kamera auf,
+  wenn das Vorschaubild eines Ereignisses fehlt oder unlesbar ist. Das weckt Akku-Kameras.
+- **Letzte Ereignisse:** `info.recentEvents` enthält die letzten 20 Kamera-Ereignisse (einstellbar, 0 = aus) als JSON mit Zeit,
+  Kamera, Art und Bildadresse, das neueste zuerst.
 - **Livestream:** `livestream.start` drücken. Sobald der Player Daten von der Kamera hat, wird `livestream.active` zu
   `true` und `livestream.url` enthält die Player-Seite (go2rtc, Port 1984). Antwortet die Kamera nicht, versucht
   der Adapter den Start einmal erneut; schlägt auch das fehl, steht der Grund in `livestream.error`. Sendet die Kamera
@@ -53,6 +57,17 @@ anbietet (z. B. `camera.nightVision`, `battery.level`, `arming.mode`, `light.bri
   nur im Heimnetz nutzen und nicht ins Internet weiterleiten. Mit *Auf Adresse lauschen* lässt sich go2rtc auf eine
   Adresse des Hosts beschränken (Standard `0.0.0.0` = alle Schnittstellen).
   20 Sekunden nach dem Schließen des letzten Players endet er von selbst (einstellbar, 0 = nie).
+- **Livestream bei Ereignissen:** Mit `livestream.autoStart` startet der Stream beim Klingeln oder bei einer erkannten Person. Öffnet
+  ihn 60 Sekunden lang niemand (einstellbar), endet er.
+- **Feste Livestream-Adressen** (Option, standardmäßig aus): `livestream.fixedUrl` und `livestream.fixedRtsp` starten die Kamera
+  beim Öffnen. Endet der Stream durch die Höchstdauer oder `livestream.stop`, startet ein offener Player ihn nicht neu;
+  dazu den Player schließen und erneut öffnen. go2rtc läuft dann dauerhaft. Jeder Player, der die Adresse öffnet, weckt die
+  Kamera: bei Akku-Kameras nicht in dauerhaft sichtbaren Ansichten verwenden.
+- **Aufnahme der Kamera:** `recording.load` lädt die Aufnahme des letzten Ereignisses von einer HomeBase 2 oder 3 als MP4. Am besten
+  erst drücken, wenn das Ereignis vorbei ist. Datei und Zeit stehen in `recording.path`, `recording.url` und
+  `recording.eventTime`.
+- **Durchsagen:** `speaker.play` spielt eine Tondatei (voller Pfad auf dem ioBroker-Host oder http-Adresse, höchstens 60 s) über
+  den Lautsprecher der Kamera oder Klingel. Für Text die Datei mit einem Sprachausgabe-Adapter erzeugen.
 - **Clips:** `clip.record` speichert die nächsten Sekunden einer Kamera (Standard 10 s) als MP4 mit Ton. Läuft kein
   Livestream, startet der Adapter einen und beendet ihn danach. `clip.updated` ändert sich, wenn der Clip fertig ist;
   `clip.path` ist die Datei auf dem ioBroker-Host, `clip.url` die Adresse im ioBroker-Dateisystem. Jeder neue Clip ersetzt

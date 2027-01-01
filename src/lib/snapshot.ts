@@ -22,6 +22,8 @@ export interface EventImageOptions {
     /** True once the picture is no longer wanted (a newer one is stored, the adapter stops). */
     superseded: () => boolean;
     debug: (msg: string) => void;
+    /** Called once, as soon as the picture could not be had; a later attempt may still succeed. */
+    onMissing?: () => void;
 }
 
 /** The picture, or why there is none; neither when it was superseded. */
@@ -62,6 +64,13 @@ export async function waitForEventImage(o: EventImageOptions): Promise<EventImag
     let unreadable: Buffer | undefined;
     let elapsed = 0;
     const downloadAt = [...DOWNLOAD_AT_MS];
+    let reported = false;
+    const missing = (): void => {
+        if (!reported) {
+            reported = true;
+            o.onMissing?.();
+        }
+    };
     const waitUntil = async (at: number): Promise<boolean> => {
         await o.delay(at - elapsed);
         elapsed = at;
@@ -107,6 +116,8 @@ export async function waitForEventImage(o: EventImageOptions): Promise<EventImag
             failure = downloadError(e);
         }
         o.debug(`event thumbnail after ${at / 1000} s: ${failure}`);
+        missing();
     }
+    missing();
     return { failure };
 }

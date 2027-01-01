@@ -12,6 +12,7 @@ import { writeFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { clearTimeout as nodeClearTimeout, setTimeout as nodeSetTimeout } from 'node:timers';
 import type { Writable } from 'node:stream';
+import { fixedStream } from './on-demand';
 
 export interface LiveLogger {
     debug: (msg: string) => void;
@@ -54,6 +55,8 @@ export interface Go2rtcOptions {
      * not appear on a command line visible to other local users. Without it the configuration is passed inline.
      */
     configFile?: string;
+    /** go2rtc's source for a second stream per camera that starts the camera's stream when a player opens it. */
+    onDemandSource?: (stream: string) => string;
     timers?: TimerApi;
 }
 
@@ -127,7 +130,12 @@ export function go2rtcConfig(o: Go2rtcOptions, streams: readonly string[]): Reco
         ffmpeg: { bin: o.ffmpeg },
         log: { level: 'warn' },
         // A stream with no source accepts an incoming RTSP push under its name.
-        streams: Object.fromEntries(streams.map(s => [s, null])),
+        streams: Object.fromEntries(
+            streams.flatMap(s => [
+                [s, null],
+                ...(o.onDemandSource ? [[fixedStream(s), o.onDemandSource(s)] as const] : []),
+            ]),
+        ),
     };
 }
 
@@ -270,6 +278,14 @@ export class Go2rtcServer {
     /** Announce a stream before go2rtc starts, so a later start needs no restart. */
     public register(stream: string): void {
         this.streams.add(stream);
+    }
+
+    /** Make sure go2rtc runs and knows every registered stream. */
+    public async ensureAll(): Promise<void> {
+        const missing = [...this.streams].find(s => !this.running || !this.configured.has(s));
+        if (missing !== undefined) {
+            await this.ensure(missing);
+        }
     }
 
     /** Make sure go2rtc runs and accepts a push for `stream`. */
@@ -442,6 +458,9 @@ export interface LiveConsumerLike {
     on: LiveOn;
 }
 
+/** Why a stream ended that had no player (any more). */
+export const UNWATCHED = 'nobody is watching any more';
+
 /** How often `ready` is asked. */
 const READY_POLL_MS = 100;
 /** How often the players of a stream are counted. */
@@ -479,6 +498,8 @@ export interface LiveSessionOptions {
     stallMs?: number;
     /** End the stream this long after the last player left it (0 or absent = never). */
     idleMs?: number;
+    /** End a stream that no player has opened this long after it became playable; undefined = do not. */
+    unwatchedMs?: () => number | undefined;
     /** How many players have the stream open; undefined when that is not known at the moment. */
     viewers?: () => Promise<number | undefined>;
     /** The sound this camera sent in an earlier stream. */
@@ -729,12 +750,12 @@ export class LiveSession {
     }
 
     /**
-     * End the stream when its last player has left. A stream nobody has opened yet is left alone: it may be meant for
-     * a still, a script or a player that takes its time.
+     * End the stream when its last player has left. A stream nobody has opened yet is left alone unless `unwatchedMs`
+     * says otherwise: it may be meant for a still, a script or a player that takes its time.
      */
-    private watchViewers(lastSeenAt?: number): void {
-        const { viewers, idleMs } = this.o;
-        if (!viewers || !idleMs) {
+    private watchViewers(playableAt = Date.now(), lastSeenAt?: number): void {
+        const { viewers, idleMs, unwatchedMs } = this.o;
+        if (!viewers || (!idleMs && !unwatchedMs)) {
             return;
         }
         this.viewerTick = this.timers.set(
@@ -745,17 +766,18 @@ export class LiveSession {
                         if (this.ended) {
                             return;
                         }
-                        if (count === 0 && lastSeenAt !== undefined && Date.now() - lastSeenAt >= idleMs) {
-                            this.end('nobody is watching any more');
+                        const limit = lastSeenAt === undefined ? unwatchedMs?.() : idleMs;
+                        if (count === 0 && limit && Date.now() - (lastSeenAt ?? playableAt) >= limit) {
+                            this.end(UNWATCHED);
                             return;
                         }
                         // an unknown count must not end the stream
                         const seen = count || (count === undefined && lastSeenAt !== undefined);
-                        this.watchViewers(seen ? Date.now() : lastSeenAt);
+                        this.watchViewers(playableAt, seen ? Date.now() : lastSeenAt);
                     })
                     .catch(e => this.o.log.warn(`[${this.o.stream}] ${String(e)}`));
             },
-            Math.min(VIEWER_POLL_MS, idleMs),
+            Math.min(VIEWER_POLL_MS, idleMs || VIEWER_POLL_MS),
         );
     }
 

@@ -53,7 +53,7 @@ tests.integration(path.join(__dirname, ".."), {
             }
 
             it("logs in with 2FA, builds the device tree, handles events and commands", async function () {
-                this.timeout(180_000);
+                this.timeout(300_000);
                 const harness = getHarness();
                 fs.rmSync(logFile, { force: true });
                 // fresh login: drop a session persisted by an earlier run
@@ -73,6 +73,8 @@ tests.integration(path.join(__dirname, ".."), {
                         liveMaxDurationSec: 30,
                         liveIdleSec: 2,
                         clipDurationSec: 3,
+                        liveOnDemand: true,
+                        livePrewarmSec: 5,
                     },
                 });
                 // an object an older version generated for a write the device has no evidence for
@@ -94,7 +96,9 @@ tests.integration(path.join(__dirname, ".."), {
                 const h264 = path.join(os.tmpdir(), "eufy-next-test.h264");
                 const aac = path.join(os.tmpdir(), "eufy-next-test.aac");
                 const stall = path.join(os.tmpdir(), "eufy-next-test.stall");
+                const event = path.join(os.tmpdir(), "eufy-next-test.event");
                 fs.rmSync(stall, { force: true });
+                fs.rmSync(event, { force: true });
                 execFileSync(ffmpeg, ["-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=15",
                     "-t", "4", "-c:v", "libx264", "-g", "3", "-pix_fmt", "yuv420p", "-x264-params", "aud=1", "-f", "h264", h264]);
                 execFileSync(ffmpeg, ["-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=16000",
@@ -106,6 +110,7 @@ tests.integration(path.join(__dirname, ".."), {
                     FAKE_SDK_H264: h264,
                     FAKE_SDK_AAC: aac,
                     FAKE_SDK_STALL: stall,
+                    FAKE_SDK_EVENT: event,
                     // like a battery camera: few frames per second, so ffmpeg needs a while before go2rtc has data
                     FAKE_SDK_FPS: "3",
                     // and sound in bursts with long pauses (a browser player froze on that before silence was filled in)
@@ -293,6 +298,81 @@ tests.integration(path.join(__dirname, ".."), {
                 const took = Date.now() - t0;
                 if (took < 29_000) throw new Error(`stopped too early (${took} ms)`);
                 if (sent().filter((e) => e.type === "liveStop").length !== 4) throw new Error("not every consumer was released");
+
+                // the fixed address: a player that opens it starts the camera, and the stream ends after it has left
+                const active = async () => (await st(`${P}.livestream.active`))?.val;
+                const starts = () => sent().filter((e) => e.type === "liveStart").length;
+                if ((await st(`${P}.livestream.fixedUrl`)).val !== `http://127.0.0.1:${LIVE_PORT}/stream.html?src=T8420FAKE0001_live`) {
+                    throw new Error("fixedUrl");
+                }
+                /** A player: receives the stream until `close`. */
+                const openPlayer = async () => {
+                    const abort = new AbortController();
+                    const res = await fetch(`http://127.0.0.1:${LIVE_PORT}/api/stream.mp4?src=T8420FAKE0001_live`, { signal: abort.signal });
+                    if (!res.ok) throw new Error(`fixed address: HTTP ${res.status} ${await res.text()}`);
+                    const player = { bytes: 0, close: () => abort.abort() };
+                    void (async () => {
+                        for await (const chunk of res.body) player.bytes += chunk.length;
+                    })().catch(() => undefined);
+                    return player;
+                };
+                let n0 = starts();
+                let player = await openPlayer();
+                await waitFor(() => player.bytes > 5000, "pictures from the fixed address");
+                await sleep(6000); // longer than liveIdleSec
+                if ((await active()) !== true || starts() !== n0 + 1) throw new Error("stream did not stay open for the player");
+                player.close();
+                await waitFor(async () => (await active()) === false, "stream ended after the player had left");
+
+                // stopped while the player stays open: go2rtc keeps asking, but the camera stays off
+                player = await openPlayer();
+                await waitFor(() => player.bytes > 0, "second player");
+                n0 = starts();
+                await harness.states.setStateAsync(`${P}.livestream.stop`, { val: true, ack: false });
+                await waitFor(async () => (await active()) === false, "stop with an open player");
+                await sleep(8000);
+                if (starts() !== n0) throw new Error("an open player restarted the stopped stream");
+                player.close();
+                await sleep(1000);
+                player = await openPlayer(); // opened again by the user
+                await waitFor(() => starts() === n0 + 1 && player.bytes > 0, "stream for a reopened player");
+                player.close();
+                await waitFor(async () => (await active()) === false, "stream ended again");
+
+                // doorbell without a readable thumbnail: the livestream starts on its own, a still from it takes the
+                // picture's place, and the stream ends because nobody opens it
+                for (const id of [`${P}.livestream.autoStart`, `${P}.snapshot.liveFallback`]) {
+                    if ((await st(id))?.val !== false) throw new Error(`${id} is not off by default`);
+                    await harness.states.setStateAsync(id, { val: true, ack: false });
+                    await waitFor(async () => (await st(id))?.ack === true, `${id} acknowledged`);
+                }
+                const folder = "/zx/hdd_data0/Camera00/202701/20270101120000/";
+                fs.writeFileSync(`${event}.tmp`, JSON.stringify({ eventName: "doorbellPress", noThumb: true, file_path: `${folder}20270101120000.zxvideo` }));
+                fs.renameSync(`${event}.tmp`, event);
+                await waitFor(async () => (await active()) === true, "livestream started by the doorbell", 30_000);
+                const recent = async () => JSON.parse(String((await st("eufy-next.0.info.recentEvents")).val));
+                const ring = await waitFor(async () => (await recent()).find((e) => e.event === "doorbellPress" && e.image), "still in the event list", 20_000);
+                if (!/^\/files\/eufy-next\.0\/T8420FAKE0001\/events\/\d+-doorbellPress\.jpg$/.test(ring.image)) throw new Error(ring.image);
+                if (!(await recent()).some((e) => e.event === "motion" && e.image)) throw new Error("motion without its thumbnail");
+                await waitFor(async () => (await active()) === false, "stream without a viewer ended", 20_000);
+
+                // the camera's own recording of that event
+                await harness.states.setStateAsync(`${P}.recording.load`, { val: true, ack: false });
+                await waitFor(async () => (await st(`${P}.recording.updated`))?.val, "recording loaded");
+                const asked = sent().find((e) => e.type === "recording");
+                if (asked.recording !== "20270101120000" || asked.storagePath !== `${folder}20270101120000.zxvideo`) throw new Error(JSON.stringify(asked));
+                const rec = fs.readFileSync((await st(`${P}.recording.path`)).val);
+                if (rec.toString("latin1", 4, 8) !== "ftyp" || rec.length < 5000) throw new Error(`recording: ${rec.length} bytes`);
+
+                // an announcement on the camera's speaker; a missing file is refused without opening it
+                await harness.states.setStateAsync(`${P}.speaker.play`, { val: path.join(os.tmpdir(), "missing.mp3"), ack: false });
+                await waitFor(async () => String((await st(`${P}.speaker.error`))?.val).includes("neither an existing file"), "missing sound reported");
+                if (sent().some((e) => e.type === "talkStop")) throw new Error("speaker opened for a missing file");
+                await waitFor(async () => (await st(`${P}.speaker.playing`))?.val === false, "speaker free");
+                await harness.states.setStateAsync(`${P}.speaker.play`, { val: aac, ack: false });
+                await waitFor(() => sent().some((e) => e.type === "talk" && e.adts && e.bytes > 5000), "sound on the speaker");
+                await waitFor(() => sent().some((e) => e.type === "talkStop"), "speaker closed");
+                if ((await st(`${P}.speaker.error`)).val !== "") throw new Error("speaker.error not empty");
             });
         });
     },
