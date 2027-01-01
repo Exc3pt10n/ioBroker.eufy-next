@@ -16,6 +16,9 @@ The adapter is TypeScript, compiled to CommonJS (`build/`), and loads the SDK wi
   run (`hasDescription()`); such a device is set up again after the next poll (at most 3 times). Tests build
   descriptions from the SDK's catalog (`test/fixtures/things.mjs`). `eufy.getDevices()` wakes battery cameras: call it
   only at login.
+- SDK 0.9 was checked for replacements of the adapter's own workarounds: its thumbnail code (v1 wrapper, retry after a
+  404) is unchanged from 0.8 and `readStationImage` still serves only WebRTC stations, so `event-image.ts` and
+  `snapshot.ts` stay. It adopts a session stored by 0.8 only because the adapter passes the same `openudid`.
 - SDK 0.5.x describes a write as `stateful` (with `reflects`) only when the device reports the value; otherwise as
   `momentary` without `reflects` (blind write, e.g. `camera.setImageFlipped` on a T8142). The adapter creates a
   command state for it — this is intended, do not "fix" it.

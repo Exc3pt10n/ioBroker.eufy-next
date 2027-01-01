@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "eufy-next",
-        "version": "0.17.0",
+        "version": "0.18.0",
         "news": {
+            "0.18.0": {
+                "en": "eufy-sdk 0.9. Breaking: on a HomeBase siren.setAlarmVolume is now siren.alarmVolume and audio.setPromptVolume is now audio.promptVolume, both readable. New: events.lockAlarm, motion.motionDetectionType, treat.toss, maintenance hours of vacuums.",
+                "de": "eufy-sdk 0.9. Inkompatibel: An einer HomeBase heißt siren.setAlarmVolume jetzt siren.alarmVolume und audio.setPromptVolume jetzt audio.promptVolume, beide sind lesbar. Neu: events.lockAlarm, motion.motionDetectionType, treat.toss, Wartungsstunden von Saugrobotern.",
+                "ru": "eufy-sdk 0.9. Несовместимо: на HomeBase siren.setAlarmVolume теперь siren.alarmVolume, а audio.setPromptVolume теперь audio.promptVolume, оба доступны для чтения. Новое: events.lockAlarm, motion.motionDetectionType, treat.toss, часы обслуживания пылесосов.",
+                "pt": "eufy-sdk 0.9. Incompatível: numa HomeBase, siren.setAlarmVolume é agora siren.alarmVolume e audio.setPromptVolume é agora audio.promptVolume, ambos legíveis. Novo: events.lockAlarm, motion.motionDetectionType, treat.toss, horas de manutenção dos aspiradores.",
+                "nl": "eufy-sdk 0.9. Incompatibel: op een HomeBase heet siren.setAlarmVolume nu siren.alarmVolume en audio.setPromptVolume nu audio.promptVolume, beide leesbaar. Nieuw: events.lockAlarm, motion.motionDetectionType, treat.toss, onderhoudsuren van stofzuigers.",
+                "fr": "eufy-sdk 0.9. Incompatible : sur une HomeBase, siren.setAlarmVolume devient siren.alarmVolume et audio.setPromptVolume devient audio.promptVolume, tous deux lisibles. Nouveau : events.lockAlarm, motion.motionDetectionType, treat.toss, heures d'entretien des aspirateurs.",
+                "it": "eufy-sdk 0.9. Incompatibile: su una HomeBase siren.setAlarmVolume è ora siren.alarmVolume e audio.setPromptVolume è ora audio.promptVolume, entrambi leggibili. Novità: events.lockAlarm, motion.motionDetectionType, treat.toss, ore di manutenzione degli aspirapolvere.",
+                "es": "eufy-sdk 0.9. Incompatible: en una HomeBase, siren.setAlarmVolume es ahora siren.alarmVolume y audio.setPromptVolume es ahora audio.promptVolume, ambos legibles. Nuevo: events.lockAlarm, motion.motionDetectionType, treat.toss, horas de mantenimiento de los aspiradores.",
+                "pl": "eufy-sdk 0.9. Niezgodność: na HomeBase siren.setAlarmVolume to teraz siren.alarmVolume, a audio.setPromptVolume to teraz audio.promptVolume, oba do odczytu. Nowość: events.lockAlarm, motion.motionDetectionType, treat.toss, godziny konserwacji odkurzaczy.",
+                "uk": "eufy-sdk 0.9. Несумісно: на HomeBase siren.setAlarmVolume тепер siren.alarmVolume, а audio.setPromptVolume тепер audio.promptVolume, обидва доступні для читання. Нове: events.lockAlarm, motion.motionDetectionType, treat.toss, години обслуговування пилососів.",
+                "zh-cn": "eufy-sdk 0.9。不兼容变更：HomeBase 上的 siren.setAlarmVolume 现为 siren.alarmVolume，audio.setPromptVolume 现为 audio.promptVolume，两者均可读取。新增：events.lockAlarm、motion.motionDetectionType、treat.toss、扫地机器人的维护小时数。"
+            },
             "0.17.0": {
                 "en": "New option: talk through the camera from the browser with speaker.talkUrl (needs HTTPS). New: events.personDetected.personName names the person whose face the HomeBase 3 recognised.",
                 "de": "Neue Option: im Browser über die Kamera sprechen mit speaker.talkUrl (braucht HTTPS). Neu: events.personDetected.personName nennt die Person, deren Gesicht die HomeBase 3 erkannt hat.",
@@ -80,19 +93,6 @@
                 "pl": "Transmisja, której kamera przestaje wysyłać obraz, jest wykrywana i otwierana ponownie. Od drugiego razu transmisje uruchamiają się nieco szybciej. Dziennik podaje więcej o miniaturach zdarzeń, których nie można pobrać.",
                 "uk": "Трансляція, камера якої перестала надсилати зображення, розпізнається і відкривається знову. З другого разу трансляції запускаються трохи швидше. Журнал докладніше повідомляє про знімки подій, які не вдалося завантажити.",
                 "zh-cn": "摄像头停止发送画面的直播会被识别并重新打开。从第二次起，直播启动会稍快一些。日志会提供更多关于无法加载的事件缩略图的信息。"
-            },
-            "0.13.1": {
-                "en": "Livestreams start faster, and a second attempt uses a new camera stream. The picture of a doorbell event is also saved when a livestream is opened meanwhile. PTZ commands are repeated once when the connection closed.",
-                "de": "Livestreams starten schneller, und ein zweiter Versuch nutzt einen neuen Kamerastream. Das Bild eines Klingelereignisses wird auch gespeichert, wenn währenddessen ein Livestream geöffnet wird. PTZ-Befehle werden einmal wiederholt, wenn die Verbindung geschlossen wurde.",
-                "ru": "Трансляции запускаются быстрее, а вторая попытка использует новый поток камеры. Снимок события звонка сохраняется и тогда, когда в это время открывается трансляция. Команды PTZ повторяются один раз, если соединение было закрыто.",
-                "pt": "As transmissões iniciam mais depressa e uma segunda tentativa usa um novo fluxo da câmara. A imagem de um toque da campainha também é guardada quando uma transmissão é aberta entretanto. Os comandos PTZ são repetidos uma vez se a ligação tiver sido fechada.",
-                "nl": "Livestreams starten sneller en een tweede poging gebruikt een nieuwe camerastream. De afbeelding van een deurbelgebeurtenis wordt ook opgeslagen als intussen een livestream wordt geopend. PTZ-opdrachten worden één keer herhaald als de verbinding werd gesloten.",
-                "fr": "Les flux en direct démarrent plus vite et une seconde tentative utilise un nouveau flux de la caméra. L'image d'un appel de la sonnette est aussi enregistrée si un flux est ouvert entre-temps. Les commandes PTZ sont répétées une fois si la connexion a été fermée.",
-                "it": "Le dirette si avviano più velocemente e un secondo tentativo usa un nuovo flusso della telecamera. L'immagine di un evento del campanello viene salvata anche se nel frattempo si apre una diretta. I comandi PTZ vengono ripetuti una volta se la connessione è stata chiusa.",
-                "es": "Las transmisiones se inician más rápido y un segundo intento usa un nuevo flujo de la cámara. La imagen de un evento del timbre también se guarda si entretanto se abre una transmisión. Los comandos PTZ se repiten una vez si se cerró la conexión.",
-                "pl": "Transmisje uruchamiają się szybciej, a druga próba używa nowego strumienia kamery. Obraz zdarzenia dzwonka jest zapisywany także wtedy, gdy w międzyczasie otwarto transmisję. Polecenia PTZ są powtarzane raz, jeśli połączenie zostało zamknięte.",
-                "uk": "Трансляції запускаються швидше, а друга спроба використовує новий потік камери. Знімок події дзвінка зберігається й тоді, коли в цей час відкривається трансляція. Команди PTZ повторюються один раз, якщо з'єднання було закрито.",
-                "zh-cn": "直播启动更快，第二次尝试会使用新的摄像头流。即使期间打开了直播，门铃事件的图片也会被保存。如果连接已关闭，PTZ 命令会重复发送一次。"
             }
         },
         "titleLang": {

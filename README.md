@@ -276,6 +276,20 @@ Developer information: [DEVELOPMENT.md](DEVELOPMENT.md).
     ### **WORK IN PROGRESS**
 -->
 
+### 0.18.0 (2027-01-01)
+
+- (Exc3pt10n) Uses `@mega-yfue/eufy-sdk` 0.9
+- (Exc3pt10n) **Breaking:** the alarm and voice prompt volume of a HomeBase can now be read, so their states have new names:
+  `siren.setAlarmVolume` is now `siren.alarmVolume`, `audio.setPromptVolume` is now `audio.promptVolume`
+- (Exc3pt10n) **Breaking:** an alarm of a lock (e.g. a mechanical fault) arrives as `events.lockAlarm` with its name in the
+  payload, no longer as `events.lockState`
+- (Exc3pt10n) **Breaking:** `battery.recordDuration`, `recordInterval` and `recordAutoStop` exist only on cameras whose product
+  has these settings; `siren.volume` offers the levels of the product
+- (Exc3pt10n) New, depending on the device: `motion.motionDetectionType` (humans only or all motions), `treat.toss` (dog
+  camera), `nvrRecording.*` and the hours since the last maintenance of a vacuum's parts
+- (Exc3pt10n) The SDK no longer reconnects to a sleeping battery camera or its station after the connection ended
+- (Exc3pt10n) Several cameras on a WebRTC station can stream at the same time, each over a connection of its own
+
 ### 0.17.0 (2027-01-01)
 
 - (Exc3pt10n) New option: talk through the camera from the browser. `speaker.talkUrl` is a page that sends the microphone to the
