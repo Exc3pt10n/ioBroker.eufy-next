@@ -200,6 +200,10 @@ tests.integration(path.join(__dirname, ".."), {
                 const before = sent().length;
                 await harness.states.setStateAsync(`${P}.ptz.presetGoto`, { val: 2, ack: false });
                 await waitFor(() => sent().slice(before).some((e) => e.type === "command" && e.cmd.param === 6035 && e.cmd.data.value === 2), "preset goto command");
+                // zoom (6203): a state only where the SDK offers it
+                await harness.states.setStateAsync(`${P}.ptz.zoom`, { val: 2, ack: false });
+                await waitFor(() => sent().some((e) => e.type === "command" && JSON.stringify(e.cmd).includes('"dstZoom":2')), "zoom command");
+                await waitFor(async () => (await st(`${P}.ptz.zoom`))?.ack === true, "zoom acknowledged");
                 if (await harness.objects.getObjectAsync(`${P}.ptz.presets`)) throw new Error("ptz.presets without a list() API");
                 if (!(await harness.objects.getObjectAsync(`${P}.doorbell.quickResponse`))) throw new Error("doorbell.quickResponse missing");
 

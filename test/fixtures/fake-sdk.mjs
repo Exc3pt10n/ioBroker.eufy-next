@@ -111,6 +111,7 @@ let ptzClosed = false;
 function makeDevice(client, sn = SN) {
     const model = sn.slice(0, 5);
     const things = sn === SN ? thingDescription(model) : undefined;
+    if (things) things.actions.set_picture_zoom = {}; // the evidence for ptz.zoom
     const modules = CAPS.map((c) => real.CAPABILITY_MODULES[c] ?? Object.values(real.CAPABILITY_MODULES).find((m) => m.capability === c));
     const params = new Set(modules.flatMap((m) => m.properties.flatMap((p) => [p.paramType, ...(p.readAliases?.map((a) => a.paramType) ?? [])])));
     const values = new Map([

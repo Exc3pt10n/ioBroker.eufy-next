@@ -62,7 +62,7 @@ eufy-next.0
     ├── snapshot.url / dataUrl / updated / refreshStored / refreshLive   (cameras)
     ├── livestream.start / stop / url / rtsp / active / error     (cameras)
     ├── station.reboot / p2pConnected                             (HomeBase, standalone cameras)
-    ├── ptz.presetGoto / presetSave / presetDelete / rotate360 / motionTracking   (pan & tilt cameras)
+    ├── ptz.zoom / presetGoto / presetSave / presetDelete / rotate360 / motionTracking   (pan & tilt cameras)
     └── doorbell.quickResponse / quickResponses                   (doorbells)
 ```
 
@@ -134,6 +134,8 @@ after the button. Each new clip replaces the last one of the camera.
 - `station.reboot` restarts a HomeBase or a camera that is its own station (offline for a minute or two).
   `station.p2pConnected` shows whether a P2P session is open — sessions open on demand and close when idle, so
   `false` is the normal resting state, not a fault.
+- `ptz.zoom` sets the zoom factor (1 = normal, e.g. 2 or 4) on cameras that report a zoom lens. It keeps the last value
+  sent; the camera does not report its current zoom.
 - `ptz.presetGoto` / `presetSave` / `presetDelete` take a preset id; `ptz.presets` lists stored presets where the
   camera can be asked for them.
 - `doorbell.quickResponse` plays a quick response by voice id; `doorbell.quickResponsesRefresh` fills
@@ -203,6 +205,15 @@ Developer information: [DEVELOPMENT.md](DEVELOPMENT.md).
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### 0.15.0 (2027-01-01)
+
+- (Exc3pt10n) Event thumbnails that arrived with an unreadable beginning (T8172 without a HomeBase) are decrypted: when the
+  camera's own P2P id does not fit, the few other possible keys are tried (issue #39)
+- (Exc3pt10n) An event thumbnail the cloud does not have (HTTP 404, e.g. doorbell T8210 on a HomeBase 3) is read from the
+  HomeBase when the event names its path there (issue #40)
+- (Exc3pt10n) The adapter fetches a thumbnail itself as soon as the SDK has given it up instead of after 15 s
+- (Exc3pt10n) New: `ptz.zoom` sets the zoom factor of cameras that report a zoom lens, 1 = normal (issue #38)
 
 ### 0.14.0 (2026-12-31)
 

@@ -39,6 +39,19 @@ test("after the SDK gave up, the adapter downloads the thumbnail itself", async 
     assert.equal(r.at, 30_000);
 });
 
+test("once the SDK has given the thumbnail up, the adapter fetches it at once", async () => {
+    const gone = Object.assign(new Error("No stored snapshot is available"), { reason: "invalid-image" });
+    const r = await run(() => ({ stored: () => Promise.reject(gone), download: () => Promise.resolve(JPEG) }));
+    assert.deepEqual(r, { image: JPEG, at: 3000 });
+    // and tries again later
+    let calls = 0;
+    const late = await run(() => ({
+        stored: () => Promise.reject(gone),
+        download: () => (++calls < 2 ? Promise.reject(new Error("404")) : Promise.resolve(JPEG)),
+    }));
+    assert.equal(late.at, 15_000);
+});
+
 test("a thumbnail that never comes ends with the reason", async () => {
     const r = await run(() => ({ download: () => Promise.reject(new Error("404")) }));
     assert.equal(r.failure, "404");

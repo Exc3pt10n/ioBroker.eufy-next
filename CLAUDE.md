@@ -56,8 +56,12 @@ The adapter is TypeScript, compiled to CommonJS (`build/`), and loads the SDK wi
 - `src/lib/snapshot.ts`: event thumbnails. The SDK tries a 404 again until about 6 s after the push and keeps the picture
   of the previous event meanwhile, so the adapter compares the buffer (`isOld`) and later downloads the address itself.
   The still taken from a running livestream goes through `writeSnapshot`, not `saveSnapshot`, so it does not supersede
-  an event thumbnail that is still on its way. T8172 thumbnails are not readable (probably encrypted, no decoder in
-  SDK 0.8/0.9 beta).
+  an event thumbnail that is still on its way.
+- `src/lib/event-image.ts`: pictures the SDK does not deliver. The v1 wrapper ("eufysecurity", 256 encrypted bytes) is
+  opened here because the SDK's key can be wrong (T8172, issue #39): of the P2P id only `getIdSuffix` (0 to 36) enters the
+  key, so all are tried. On a 404 the picture is read from the HomeBase by the path in the event (`pic_filepath`),
+  through the SDK's `readStationImage` (WebRTC stations) or `requestImage` of the P2P session. Neither is confirmed on
+  real hardware yet.
 - Every device has `info.available` (`indicator.reachable`) and the inverted `info.unreachable`
   (`indicator.maintenance.unreach`, required by the type detector); set both through `setAvailable()`.
 - `common.declareUsedResources: true`: the adapter registers go2rtc's ports itself (`usedPorts()` in livestream.ts:
