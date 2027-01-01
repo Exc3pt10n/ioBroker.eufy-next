@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "eufy-next",
-        "version": "0.16.0",
+        "version": "0.16.1",
         "news": {
+            "0.16.1": {
+                "en": "Missing event thumbnails are also looked for next to the recording on the HomeBase 3. recording.load reports when the last event was not recorded. A livestream opened again right after its end no longer stops after a few seconds.",
+                "de": "Fehlende Vorschaubilder werden auch neben der Aufnahme auf der HomeBase 3 gesucht. recording.load meldet, wenn das letzte Ereignis nicht aufgezeichnet wurde. Ein direkt nach seinem Ende wieder geöffneter Livestream bricht nicht mehr nach einigen Sekunden ab.",
+                "ru": "Отсутствующие миниатюры событий ищутся также рядом с записью на HomeBase 3. recording.load сообщает, если последнее событие не было записано. Трансляция, открытая снова сразу после завершения, больше не прерывается через несколько секунд.",
+                "pt": "As miniaturas de eventos em falta também são procuradas junto à gravação na HomeBase 3. recording.load avisa quando o último evento não foi gravado. Uma transmissão reaberta logo após terminar já não para ao fim de alguns segundos.",
+                "nl": "Ontbrekende miniaturen van gebeurtenissen worden ook naast de opname op de HomeBase 3 gezocht. recording.load meldt wanneer de laatste gebeurtenis niet is opgenomen. Een livestream die direct na het einde opnieuw wordt geopend, stopt niet meer na enkele seconden.",
+                "fr": "Les miniatures d'événements manquantes sont aussi cherchées à côté de l'enregistrement sur la HomeBase 3. recording.load signale si le dernier événement n'a pas été enregistré. Un flux rouvert juste après sa fin ne s'arrête plus au bout de quelques secondes.",
+                "it": "Le miniature mancanti degli eventi vengono cercate anche accanto alla registrazione sulla HomeBase 3. recording.load segnala se l'ultimo evento non è stato registrato. Un livestream riaperto subito dopo la fine non si interrompe più dopo pochi secondi.",
+                "es": "Las miniaturas de eventos que faltan también se buscan junto a la grabación en la HomeBase 3. recording.load avisa si el último evento no se grabó. Una transmisión reabierta justo después de terminar ya no se detiene a los pocos segundos.",
+                "pl": "Brakujące miniatury zdarzeń są szukane także obok nagrania na HomeBase 3. recording.load informuje, gdy ostatnie zdarzenie nie zostało nagrane. Transmisja otwarta ponownie tuż po zakończeniu nie przerywa się już po kilku sekundach.",
+                "uk": "Відсутні мініатюри подій шукаються також поруч із записом на HomeBase 3. recording.load повідомляє, якщо останню подію не було записано. Трансляція, відкрита знову одразу після завершення, більше не переривається за кілька секунд.",
+                "zh-cn": "缺失的事件缩略图也会在 HomeBase 3 上的录像旁边查找。如果最后一个事件未被录制，recording.load 会给出提示。直播结束后立即重新打开时，不再在几秒后中断。"
+            },
             "0.16.0": {
                 "en": "New: fixed livestream addresses that start the camera (option), livestream start on doorbell or person, list of recent events with pictures, a still when a thumbnail is missing, loading the camera's own recording from a HomeBase, announcements on the camera's speaker.",
                 "de": "Neu: feste Livestream-Adressen, die die Kamera starten (Option), Livestream-Start bei Klingeln oder Person, Liste der letzten Ereignisse mit Bild, Ersatzbild bei fehlendem Vorschaubild, Laden der Kamera-Aufnahme von der HomeBase, Durchsagen über den Kamera-Lautsprecher.",
@@ -80,19 +93,6 @@
                 "pl": "go2rtc 1.11.0 zamiast 1.9.4: działa zdjęcie z transmisji H.265. Adapter sam pobiera teraz go2rtc z GitHuba (stała wersja, sprawdzana suma kontrolna); bez dostępu do github.com należy podać ścieżkę do własnego go2rtc.",
                 "uk": "go2rtc 1.11.0 замість 1.9.4: працює знімок із трансляції H.265. Тепер адаптер сам завантажує go2rtc з GitHub (фіксована версія, контрольна сума перевіряється); без доступу до github.com вкажіть шлях до власного go2rtc.",
                 "zh-cn": "go2rtc 1.11.0 取代 1.9.4：H.265 直播的静态图可用。适配器现在自行从 GitHub 下载 go2rtc（固定版本，校验校验和）；无法访问 github.com 时，请设置自定义 go2rtc 的路径。"
-            },
-            "0.12.0": {
-                "en": "A livestream start the camera does not answer is tried once more. Event thumbnails that eufy publishes late are fetched later. go2rtc stops one minute after the last livestream. New setting: path to an own go2rtc.",
-                "de": "Ein Livestream-Start, auf den die Kamera nicht antwortet, wird einmal wiederholt. Vorschaubilder, die eufy verspätet bereitstellt, werden später geholt. go2rtc endet eine Minute nach dem letzten Livestream. Neue Einstellung: Pfad zu einem eigenen go2rtc.",
-                "ru": "Запуск трансляции, на который камера не ответила, повторяется один раз. Миниатюры событий, которые eufy публикует с опозданием, загружаются позже. go2rtc завершается через минуту после последней трансляции. Новая настройка: путь к собственному go2rtc.",
-                "pt": "Um início de transmissão a que a câmara não responde é tentado mais uma vez. As miniaturas de eventos que a eufy publica tarde são obtidas mais tarde. O go2rtc termina um minuto após a última transmissão. Nova definição: caminho para um go2rtc próprio.",
-                "nl": "Een livestreamstart waarop de camera niet antwoordt, wordt één keer herhaald. Miniaturen die eufy laat publiceert, worden later opgehaald. go2rtc stopt één minuut na de laatste livestream. Nieuwe instelling: pad naar een eigen go2rtc.",
-                "fr": "Un démarrage de diffusion auquel la caméra ne répond pas est tenté une nouvelle fois. Les miniatures d'événements qu'eufy publie tardivement sont récupérées plus tard. go2rtc s'arrête une minute après la dernière diffusion. Nouveau réglage : chemin vers un go2rtc personnel.",
-                "it": "Un avvio della diretta a cui la telecamera non risponde viene ritentato una volta. Le miniature degli eventi che eufy pubblica in ritardo vengono recuperate più tardi. go2rtc termina un minuto dopo l'ultima diretta. Nuova impostazione: percorso di un go2rtc proprio.",
-                "es": "Un inicio de transmisión al que la cámara no responde se intenta una vez más. Las miniaturas de eventos que eufy publica tarde se obtienen más tarde. go2rtc termina un minuto después de la última transmisión. Nuevo ajuste: ruta a un go2rtc propio.",
-                "pl": "Uruchomienie transmisji, na które kamera nie odpowiada, jest ponawiane jeden raz. Miniatury zdarzeń, które eufy publikuje z opóźnieniem, są pobierane później. go2rtc kończy działanie minutę po ostatniej transmisji. Nowe ustawienie: ścieżka do własnego go2rtc.",
-                "uk": "Запуск трансляції, на який камера не відповіла, повторюється один раз. Мініатюри подій, які eufy публікує із запізненням, завантажуються пізніше. go2rtc завершується через хвилину після останньої трансляції. Нове налаштування: шлях до власного go2rtc.",
-                "zh-cn": "摄像头未响应的直播启动会再尝试一次。eufy 延迟发布的事件缩略图会稍后获取。最后一个直播结束一分钟后 go2rtc 停止。新设置：自定义 go2rtc 的路径。"
             }
         },
         "titleLang": {

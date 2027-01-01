@@ -460,6 +460,10 @@ export interface LiveConsumerLike {
 
 /** Why a stream ended that had no player (any more). */
 export const UNWATCHED = 'nobody is watching any more';
+/** Why a stream ended that the camera or the SDK closed. */
+export const CAMERA_STOPPED = 'camera stopped the stream';
+/** How much longer than the stream its battery budget lasts; more than the 8 s the SDK keeps a stream nobody uses. */
+const BUDGET_MARGIN_MS = 20_000;
 
 /** How often `ready` is asked. */
 const READY_POLL_MS = 100;
@@ -556,15 +560,13 @@ export class LiveSession {
         this.deadline = o.maxDurationMs > 0 ? Date.now() + o.maxDurationMs : 0;
         consumer.on('video', f => this.onVideo(f));
         consumer.on('audio', f => this.onAudio(f));
-        consumer.on('stop', () => this.end('camera stopped the stream', true));
+        consumer.on('stop', () => this.end(CAMERA_STOPPED, true));
         consumer.on('unacknowledged', () => this.end('camera did not acknowledge the stream start', true));
         consumer.on('error', e => this.end(`stream error: ${e.message}`, true));
         consumer.on('budget', n => {
-            // Battery budget: keep going only while our own maximum allows it.
-            const left = this.deadline ? this.deadline - Date.now() : Infinity;
-            if (left > n.graceMs) {
-                n.extend(Number.isFinite(left) ? left : undefined);
-            }
+            // Our own maximum ends the stream. The budget has to last longer than that: a start shortly afterwards
+            // takes over the stream the SDK keeps for a moment, and would end with a budget that ran out meanwhile.
+            n.extend(this.deadline ? Math.max(this.deadline - Date.now(), 0) + BUDGET_MARGIN_MS : undefined);
         });
         this.timerHandles.push(
             this.timers.set(() => {

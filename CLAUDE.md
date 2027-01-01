@@ -67,6 +67,10 @@ The adapter is TypeScript, compiled to CommonJS (`build/`), and loads the SDK wi
   of the previous event meanwhile, so the adapter compares the buffer (`isOld`) and later downloads the address itself.
   The still taken from a running livestream goes through `writeSnapshot`, not `saveSnapshot`, so it does not supersede
   an event thumbnail that is still on its way.
+- A ring of the T8210 without `record_id` and with an empty `file_path` was not recorded by the HomeBase 3 and has no picture
+  anywhere (issue #40); `snapshot.liveFallback` is the answer to that, the HomeBase's event list is not.
+- A start within 8 s after the end takes over the stream the SDK still keeps, together with its battery budget (issue #43).
+  `LiveSession` therefore extends the budget beyond the maximum duration, and `tookOver` starts a stream that ends anyway once more.
 - `src/lib/event-image.ts`: pictures the SDK does not deliver. The v1 wrapper ("eufysecurity", 256 encrypted bytes) is
   opened here because the SDK's key can be wrong (T8172, issue #39): of the P2P id only `getIdSuffix` (0 to 36) enters the
   key, so all are tried. On a 404 the picture is read from the HomeBase by the path in the event (`pic_filepath`),

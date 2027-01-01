@@ -105,7 +105,7 @@ test("LiveSession ends when no keyframe arrives and releases the camera", async 
     assert.equal(stopped, true);
 });
 
-test("LiveSession honours the battery budget only within its maximum duration", async () => {
+test("the battery budget outlasts the maximum duration, for a start right after it", async () => {
     const { EventEmitter } = await import("node:events");
     const c = new EventEmitter();
     c.stop = () => undefined;
@@ -120,7 +120,7 @@ test("LiveSession honours the battery budget only within its maximum duration", 
     });
     let extended;
     c.emit("budget", { graceMs: 5000, extend: (ms) => (extended = ms) });
-    assert.ok(extended > 50_000 && extended <= 60_000, `extended by ${extended}`);
+    assert.ok(extended > 70_000 && extended <= 80_000, `extended by ${extended}`);
     s.stop();
 });
 

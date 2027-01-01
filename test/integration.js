@@ -373,6 +373,42 @@ tests.integration(path.join(__dirname, ".."), {
                 await waitFor(() => sent().some((e) => e.type === "talk" && e.adts && e.bytes > 5000), "sound on the speaker");
                 await waitFor(() => sent().some((e) => e.type === "talkStop"), "speaker closed");
                 if ((await st(`${P}.speaker.error`)).val !== "") throw new Error("speaker.error not empty");
+
+                // rings of a doorbell on a HomeBase 3: one it recorded, whose picture is only there, and one it did not
+                const send = (e) => {
+                    fs.writeFileSync(`${event}.tmp`, JSON.stringify({ deviceSn: "T8410FAKE0002", eventName: "doorbellPress", noThumb: true, pic_filepath: "", ...e }));
+                    fs.renameSync(`${event}.tmp`, event);
+                };
+                const load = () => harness.states.setStateAsync(`${UNDESCRIBED}.recording.load`, { val: true, ack: false });
+                const ringFolder = "/zx/emmcdata/Camera00/202701/20270101134357/";
+                send({ file_path: `${ringFolder}20270101134357.zxvideo` });
+                await waitFor(async () => (await st(`${UNDESCRIBED}.snapshot.updated`))?.val, "picture from the HomeBase", 20_000);
+                const read = sent().find((e) => e.type === "stationImage");
+                if (read.stationSn !== "T8030FAKE0009" || read.file !== `${ringFolder}snapshort.jpg`) throw new Error(JSON.stringify(read));
+                await load();
+                await waitFor(async () => (await st(`${UNDESCRIBED}.recording.updated`))?.val, "recording of the ring loaded");
+                const loaded = sent().filter((e) => e.type === "recording").length;
+                const rungAt = (await st(`${UNDESCRIBED}.events.doorbellPress.lastTriggered`)).val;
+                send({ file_path: "" });
+                await waitFor(async () => (await st(`${UNDESCRIBED}.events.doorbellPress.lastTriggered`)).val > rungAt, "second ring");
+                await load();
+                await waitFor(async () => String((await st(`${UNDESCRIBED}.recording.error`))?.val).includes("did not record it"), "missing recording reported");
+                if (sent().filter((e) => e.type === "recording").length !== loaded) throw new Error("older recording loaded");
+
+                // started again right after its end, a stream can end with the old one's battery budget: a new one follows
+                const run = (id) => harness.states.setStateAsync(`${P}.livestream.${id}`, { val: true, ack: false });
+                await run("start");
+                await waitFor(async () => (await active()) === true, "livestream before the restart", 30_000);
+                await run("stop");
+                await waitFor(async () => (await active()) === false, "livestream stopped");
+                await run("start");
+                await waitFor(async () => (await active()) === true, "livestream taken over", 30_000);
+                const n1 = starts();
+                fs.writeFileSync(stall, "stop");
+                await waitFor(() => starts() === n1 + 1, "new livestream after the one taken over");
+                await waitFor(async () => (await active()) === true, "new livestream playable", 30_000);
+                await run("stop");
+                await waitFor(async () => (await active()) === false, "new livestream stopped");
             });
         });
     },
