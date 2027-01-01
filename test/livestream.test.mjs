@@ -2,6 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 
 const require = createRequire(import.meta.url);
 const L = require("../build/lib/livestream.js");
@@ -189,4 +192,118 @@ test("a go2rtc binary that cannot be started is reported at once", async () => {
     const s = new L.Go2rtcServer({ ...opts, binary: async () => "/nonexistent/go2rtc" }, { debug() {}, info() {}, warn() {} });
     await assert.rejects(s.ensure("CAM1"), /go2rtc failed to start: .*ENOENT/);
     assert.equal(s.running, false);
+});
+
+test("ffmpeg starts with the first sound, or at once without sound, not after the full wait", async () => {
+    const { EventEmitter } = await import("node:events");
+    const startedAfter = async (audio, feed) => {
+        const c = new EventEmitter();
+        c.stop = () => {};
+        const t0 = Date.now();
+        return new Promise((resolve) => {
+            // a missing ffmpeg reports itself as soon as it is started
+            new L.LiveSession(c, {
+                stream: "CAM1", ffmpeg: "/nonexistent", target: "t", maxDurationMs: 0, audioProbeMs: 400, audio,
+                log: { debug() {}, info() {}, warn() {} },
+                onActive() {},
+                onEnded: (reason) => {
+                    assert.match(reason, /ffmpeg failed to start/);
+                    resolve(Date.now() - t0);
+                },
+            });
+            c.emit("video", { keyframe: true, codec: "h264", data: Buffer.alloc(4) });
+            feed(c);
+        });
+    };
+    const sound = (c) => c.emit("audio", { codec: "g711a", data: Buffer.alloc(4) });
+    assert.ok((await startedAfter(true, sound)) < 300);
+    assert.ok((await startedAfter(false, () => {})) < 300);
+    assert.ok((await startedAfter(true, () => {})) >= 390);
+});
+
+/** A program in place of ffmpeg that runs until it is stopped. */
+const idleFfmpeg = (t) => {
+    const dir = mkdtempSync(path.join(tmpdir(), "eufy-next-"));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const file = path.join(dir, "ffmpeg");
+    writeFileSync(file, "#!/bin/sh\nexec cat >/dev/null\n", { mode: 0o755 });
+    return file;
+};
+
+test("a stream without pictures ends as stalled although sound still comes", { skip: process.platform === "win32" }, async (t) => {
+    const { EventEmitter } = await import("node:events");
+    const c = new EventEmitter();
+    c.stop = () => {};
+    const ended = await new Promise((resolve) => {
+        new L.LiveSession(c, {
+            stream: "CAM1", ffmpeg: idleFfmpeg(t), target: "t", maxDurationMs: 0, stallMs: 300,
+            log: { debug() {}, info() {}, warn() {} },
+            onActive() {},
+            onEnded: (...a) => resolve({ a, after: Date.now() - last }),
+        });
+        let last = Date.now();
+        const picture = () => ((last = Date.now()), c.emit("video", { keyframe: true, codec: "h264", data: Buffer.alloc(4) }));
+        const video = setInterval(picture, 100);
+        const audio = setInterval(() => c.emit("audio", { codec: "g711a", data: Buffer.alloc(4) }), 50);
+        picture();
+        setTimeout(() => clearInterval(video), 650); // longer than stallMs: pictures keep it alive
+        t.after(() => (clearInterval(video), clearInterval(audio)));
+    });
+    assert.deepEqual(ended.a, ["the camera sends no more pictures", false, true]);
+    assert.ok(ended.after >= 290 && ended.after < 600, `ended after ${ended.after} ms`);
+});
+
+test("the sound of the last stream starts ffmpeg at once; another sound is reported", async () => {
+    const { EventEmitter } = await import("node:events");
+    const adts = Buffer.from([0xff, 0xf1, 0x60, 0x40, 0x10, 0x9f, 0xfc, 0x21, 0x00]);
+    const run = (audioProfile, feed) => {
+        const c = new EventEmitter();
+        c.stop = () => {};
+        const learned = [];
+        const t0 = Date.now();
+        return new Promise((resolve) => {
+            new L.LiveSession(c, {
+                stream: "CAM1", ffmpeg: "/nonexistent", target: "t", maxDurationMs: 0, audioProbeMs: 400, audioProfile,
+                onAudioProfile: (p) => learned.push(p),
+                log: { debug() {}, info() {}, warn() {} },
+                onActive() {},
+                onEnded: () => resolve({ ms: Date.now() - t0, learned }),
+            });
+            c.emit("video", { keyframe: true, codec: "h264", data: Buffer.alloc(4) });
+            feed(c);
+        });
+    };
+    const aac = (c) => c.emit("audio", { codec: "aac-lc", data: adts });
+    const [profile] = (await run(undefined, aac)).learned;
+    assert.equal(profile.codec, "aac-lc");
+    const again = await run(profile, () => {});
+    assert.ok(again.ms < 300, `${again.ms} ms`);
+    assert.deepEqual((await run(profile, aac)).learned, []);
+    assert.equal((await run(profile, (c) => c.emit("audio", { codec: "g711a", data: Buffer.alloc(4) }))).learned[0].codec, "g711a");
+});
+
+test("a stream ends after its last player left, not before the first one came", { skip: process.platform === "win32" }, async (t) => {
+    const { EventEmitter } = await import("node:events");
+    const run = (counts, ms) =>
+        new Promise((resolve) => {
+            const c = new EventEmitter();
+            c.stop = () => {};
+            let polls = 0;
+            const s = new L.LiveSession(c, {
+                stream: "CAM1", ffmpeg: idleFfmpeg(t), target: "t", maxDurationMs: 0, audio: false, stallMs: 60_000,
+                idleMs: 100, viewers: async () => counts[Math.min(polls++, counts.length - 1)],
+                log: { debug() {}, info() {}, warn() {} },
+                onActive() {},
+                onEnded: (reason, again) => resolve({ reason, again, polls }),
+            });
+            c.emit("video", { keyframe: true, codec: "h264", data: Buffer.alloc(4) });
+            setTimeout(() => s.stop("test over"), ms);
+        });
+    assert.equal((await run([0], 700)).reason, "test over");
+    assert.equal((await run([1], 700)).reason, "test over");
+    assert.equal((await run([1, undefined], 700)).reason, "test over");
+    const left = await run([0, 2, 1, 0], 3000);
+    assert.equal(left.reason, "nobody is watching any more");
+    assert.equal(left.again, false);
+    assert.ok(left.polls >= 4);
 });

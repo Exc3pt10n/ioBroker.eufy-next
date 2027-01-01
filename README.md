@@ -11,6 +11,10 @@ Manufacturer: [eufy (Anker Innovations)](https://www.eufy.com/). German descript
 
 > Independent and unofficial. Not affiliated with, endorsed by, or sponsored by Anker Innovations or eufy.
 
+> **Note:** For eufy devices that connect via P2P, for example through a HomeBase, there is also the adapter
+> [eusec](https://github.com/iobroker-community-adapters/ioBroker.eusec). Both adapters can be installed in parallel.
+> Cameras that use WebRTC without a HomeBase, such as the eufyCam S4 (T8172), need eufy-next for the livestream.
+
 ## Availability
 
 The adapter is part of the ioBroker *Beta (latest)* repository and is published on npm as `iobroker.eufy-next`.
@@ -89,8 +93,13 @@ The adapter uses [go2rtc](https://github.com/AlexxIT/go2rtc) as player server an
 stops one minute after the last one. The player page plays via MSE/HLS (with sound) or WebRTC.
 
 - **Maximum duration** (default 120 s, tab *Livestream*): the stream ends on its own. Battery cameras drain while
-  streaming, so keep it short; there is no automatic restart.
-- A start the camera does not answer is tried once more before `livestream.error` is set.
+  streaming, so keep it short; after that there is no automatic restart.
+- **End when nobody is watching** (default 20 s, 0 = never): the stream ends this long after the last player was closed.
+  Several views share one stream, so closing one of them does not stop the others. A stream that no player has opened yet
+  runs until its maximum duration, which also stays the limit while somebody is watching.
+- A start the camera does not answer is tried again before `livestream.error` is set: once, or twice when the camera
+  refused it at once.
+- When the camera stops sending pictures, `livestream.active` turns `false` and the adapter opens the stream again.
 - **Hostname**: the address put into the URLs. Empty = the host's first network address; set it if the player is
   opened from another device and that address is wrong.
 - **Ports**: player/API 1984, RTSP 8554, WebRTC 8555 (TCP/UDP). The player port has **no login** — keep it in
@@ -103,6 +112,22 @@ stops one minute after the last one. The player page plays via MSE/HLS (with sou
 - go2rtc: the configured path, else the release that belongs to the adapter version. The adapter downloads it once from
   go2rtc's GitHub releases, checks its checksum and keeps it in the instance data directory. Without access to GitHub,
   set the path of your own go2rtc in the options.
+
+### Clips
+
+Cameras with a livestream also get a `clip` channel. `clip.record` saves the next seconds (option *Length of a clip*,
+default 10 s) as an MP4 file with sound, without re-encoding. A livestream that runs already is used and goes on;
+otherwise one is started for the clip and ends with it. The clip begins when the stream is playable, so a few seconds
+after the button. Each new clip replaces the last one of the camera.
+
+| State            | Role         | Meaning                                                                     |
+| ---------------- | ------------ | --------------------------------------------------------------------------- |
+| `clip.record`    | `button`     | Record a clip                                                               |
+| `clip.recording` | `indicator`  | A clip is being recorded                                                    |
+| `clip.updated`   | `value.time` | Set last, when the new clip is ready: use it as trigger in scripts          |
+| `clip.url`       | `url`        | `/files/eufy-next.0/<SERIAL>/clip.mp4` in the ioBroker file system          |
+| `clip.path`      | `text`       | The file on the ioBroker host, for adapters that send files (e.g. messengers) |
+| `clip.error`     | `text`       | Why the last clip failed; empty when fine                                   |
 
 ### Station, PTZ presets, quick responses
 
@@ -178,6 +203,35 @@ Developer information: [DEVELOPMENT.md](DEVELOPMENT.md).
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### 0.14.0 (2026-12-31)
+
+- (Exc3pt10n) New: `clip.record` saves some seconds of a camera as an MP4 file (default 10 s), for cameras with a livestream
+- (Exc3pt10n) A livestream ends 20 s after the last player was closed (new option, 0 = never). A stream nobody has opened
+  yet still runs until its maximum duration
+
+### 0.13.2 (2026-12-31)
+
+- (Exc3pt10n) A livestream whose camera stops sending pictures without closing the stream is noticed after 5 s and
+  opened again about 9 s later (at most 3 times and within the maximum duration)
+- (Exc3pt10n) A start the camera refuses at once is tried up to two more times instead of one
+- (Exc3pt10n) Livestreams start a little faster: the adapter remembers the sound format of each camera, checks more often
+  whether the stream is playable and waits less before the second attempt
+- (Exc3pt10n) The debug log names the longest pause without a picture when a livestream ends
+- (Exc3pt10n) The log names the HTTP status when an event thumbnail cannot be downloaded. The debug line about unreadable
+  thumbnails lists the fields of the event (it always said "none")
+
+### 0.13.1 (2026-12-31)
+
+- (Exc3pt10n) Livestreams start up to about a second faster: ffmpeg starts as soon as the camera's sound arrives, or at once
+  when sound is switched off
+- (Exc3pt10n) The second attempt after a start without a picture opens a new camera stream instead of using the stuck
+  one again. For this the first attempt now waits up to 25 s instead of 20 s
+- (Exc3pt10n) The thumbnail of an event (e.g. the doorbell) is also fetched and saved when a livestream of the same
+  camera has stored a still in the meantime
+- (Exc3pt10n) A PTZ command is sent once more when the connection to the camera closed before it was answered
+- (Exc3pt10n) Thumbnails in a format that cannot be read (T8172) are no longer downloaded again and again; the debug
+  log shows more about them
 
 ### 0.13.0 (2026-12-30)
 

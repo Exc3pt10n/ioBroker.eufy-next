@@ -7,6 +7,7 @@
 import * as utils from '@iobroker/adapter-core';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import * as path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type {
@@ -33,8 +34,10 @@ import {
     sanitizeId,
     toStateValue,
 } from './lib/mapping';
+import { recordClip } from './lib/clip';
 import { Go2rtcBinary, hasGo2rtcFor } from './lib/go2rtc-binary';
 import {
+    type AudioProfile,
     type Go2rtcOptions,
     type LiveConsumerLike,
     type TimerApi,
@@ -79,6 +82,17 @@ interface DeviceHandle {
 }
 
 /** A livestream being started, until its session exists; `cancelled` when it was stopped before that. */
+/** What a start that follows another one has to know. */
+interface LiveFollowUp {
+    /** How many starts in a row the camera did not deliver for. */
+    retries: number;
+    delayMs: number;
+    /** How often the stream was opened again after it had stalled. */
+    reopened: number;
+    /** When the maximum duration of the first start ends. */
+    until?: number;
+}
+
 interface PendingStart {
     cancelled: boolean;
 }
@@ -98,8 +112,23 @@ const SNAPSHOT_EVENTS = new Set([
     'dogDetected',
 ]);
 
-/** Pause before a livestream start that failed is tried once more. */
-const LIVE_RETRY_MS = 1000;
+/** Pauses before a livestream start that failed is tried again, one entry per further attempt. */
+const LIVE_RETRY_MS = [250, 1000];
+/** Only a start that failed sooner than this (the camera refused it) is worth the last attempt. */
+const LIVE_QUICK_FAILURE_MS = 10_000;
+
+/**
+ * Pause before a livestream that stopped sending pictures is opened again. The SDK keeps a camera stream for 8 s after
+ * it was left and would hand the stuck one to a start before that.
+ */
+const LIVE_REOPEN_MS = 9000;
+/** How often one livestream is opened again. */
+const LIVE_REOPEN_MAX = 3;
+/** After that a stream with long pauses is left running, and only one without any picture for this long ends. */
+const LIVE_LAST_STALL_MS = 30_000;
+
+/** Pause before a PTZ command is sent again after the connection to the camera closed under it. */
+const PTZ_RETRY_MS = 500;
 
 /** go2rtc ends when no livestream has run for this long. */
 const GO2RTC_IDLE_MS = 60_000;
@@ -130,6 +159,13 @@ class EufyNext extends utils.Adapter {
     /** Livestreams being started (or waiting for their second attempt), by serial. */
     private readonly liveStarts = new Map<string, PendingStart>();
     private go2rtcIdleTimer?: ioBroker.Timeout;
+    /** Cameras a clip is being recorded from. */
+    private readonly clips = new Set<string>();
+    /** Livestreams that only run for a clip; they end with it. */
+    private readonly clipStreams = new Set<string>();
+    private readonly clipAbort = new AbortController();
+    /** The sound of each camera, as its last livestream had it. */
+    private readonly audioProfiles = new Map<string, AudioProfile>();
     /** P2P id by serial, of every device on the account: thumbnails are encrypted with their station's. */
     private readonly p2pDids = new Map<string, string>();
     private ffmpegBin?: string;
@@ -211,6 +247,7 @@ class EufyNext extends utils.Adapter {
                 s.stop('adapter stopping');
             }
             this.liveSessions.clear();
+            this.clipAbort.abort();
             await this.go2rtc?.stop();
             if (this.eufy) {
                 // the adapter's own timers are refused while unloading
@@ -611,7 +648,17 @@ class EufyNext extends utils.Adapter {
 
         if (wantsImage) {
             const url = (e as { thumbnailUrl?: unknown }).thumbnailUrl;
-            this.bg(this.storeEventSnapshot(h, await earlierImage, typeof url === 'string' && url ? url : undefined));
+            const { cipher } = e as { cipher?: unknown };
+            // names only: the values can hold addresses and serial numbers
+            const fields = Object.keys(e).join(', ');
+            this.bg(
+                this.storeEventSnapshot(
+                    h,
+                    await earlierImage,
+                    typeof url === 'string' && url ? url : undefined,
+                    `cipher ${typeof cipher === 'number' ? cipher : typeof cipher}, event fields: ${fields}`,
+                ),
+            );
         }
     }
 
@@ -935,7 +982,10 @@ class EufyNext extends utils.Adapter {
 
     /** Counts events and pictures, to tell which of two is the newer one. */
     private snapshotSequence = 0;
-    /** The picture stored last per device; a late thumbnail must not replace a newer picture. */
+    /**
+     * The picture stored last per device; a late thumbnail must not replace a newer picture. Stills the adapter takes
+     * from a livestream on its own are not in here: the thumbnail of an event replaces them.
+     */
     private readonly savedSnapshots = new Map<string, { sequence: number; image: Buffer }>();
     /** Address of the last event thumbnail stored per device: several events can name the same one. */
     private readonly storedThumbnailUrl = new Map<string, string>();
@@ -956,8 +1006,14 @@ class EufyNext extends utils.Adapter {
      * @param h the device
      * @param earlier the picture the SDK already held when the event arrived
      * @param url the thumbnail address named by the event
+     * @param about what the event says about its thumbnail, for the log
      */
-    private async storeEventSnapshot(h: DeviceHandle, earlier: unknown, url: string | undefined): Promise<void> {
+    private async storeEventSnapshot(
+        h: DeviceHandle,
+        earlier: unknown,
+        url: string | undefined,
+        about: string,
+    ): Promise<void> {
         if (typeof this.capObject(h, 'camera')?.snapshotStored !== 'function') {
             return;
         }
@@ -981,6 +1037,7 @@ class EufyNext extends utils.Adapter {
             await this.saveSnapshot(h, result.image, sequence);
         } else if (result.failure && url) {
             this.log.info(`${h.manifest.name}: the event's thumbnail could not be loaded (${result.failure})`);
+            this.log.debug(`${h.sn}: event without a readable thumbnail: ${about}`);
         } else if (result.failure && !earlier && !this.savedSnapshots.has(h.sn) && !this.thumbnailHinted.has(h.sn)) {
             this.thumbnailHinted.add(h.sn);
             this.log.info(
@@ -989,6 +1046,8 @@ class EufyNext extends utils.Adapter {
             );
         } else if (result.failure) {
             this.log.debug(`No event thumbnail for ${h.sn}: ${result.failure}`);
+        } else if (!this.unloading) {
+            this.log.debug(`${h.sn}: event thumbnail not needed any more, a newer picture is stored`);
         }
     }
 
@@ -1034,6 +1093,10 @@ class EufyNext extends utils.Adapter {
 
     private async saveSnapshot(h: DeviceHandle, img: Buffer, sequence = ++this.snapshotSequence): Promise<void> {
         this.savedSnapshots.set(h.sn, { sequence, image: img });
+        await this.writeSnapshot(h, img);
+    }
+
+    private async writeSnapshot(h: DeviceHandle, img: Buffer): Promise<void> {
         await this.ensureFilesMeta();
         const file = `${h.oid}/snapshot.jpg`;
         await this.writeFileAsync(this.namespace, file, img);
@@ -1201,7 +1264,23 @@ class EufyNext extends utils.Adapter {
             throw new Error(`${capability}.${action} is not available on ${h.sn}`);
         }
         this.log.debug(`${h.sn}: ${capability}.${action}(${args.map(a => JSON.stringify(a)).join(', ')})`);
-        return await (fn as (...a: unknown[]) => unknown).apply(target, args);
+        const call = async (): Promise<unknown> => await (fn as (...a: unknown[]) => unknown).apply(target, args);
+        // saving or deleting a preset twice is not the same as doing it once
+        return await (capability === 'ptz' && !/save|delete/i.test(action) ? this.repeatIfClosed(h, call) : call());
+    }
+
+    /** Run a PTZ command, once more when the connection to the camera closed before it was answered. */
+    private async repeatIfClosed<T>(h: DeviceHandle, call: () => Promise<T>): Promise<T> {
+        try {
+            return await call();
+        } catch (e) {
+            if (this.unloading || !/data channel closed/.test(errText(e))) {
+                throw e;
+            }
+            this.log.debug(`${h.sn}: ${errText(e)} — sending the PTZ command once more`);
+            await this.delay(PTZ_RETRY_MS);
+            return await call();
+        }
     }
 
     // ----------------------------------------------------------------------------------------------------
@@ -1270,19 +1349,138 @@ class EufyNext extends utils.Adapter {
             `${base}.error`,
             stateDef('Why the last start failed (empty when fine)', 'string', 'text'),
         );
-        this.writeHandlers.set(`${this.namespace}.${base}.start`, () => this.startLive(h));
+        this.writeHandlers.set(`${this.namespace}.${base}.start`, () => {
+            this.clipStreams.delete(h.sn); // somebody wants to watch: keep the stream after the clip
+            return this.startLive(h);
+        });
         this.writeHandlers.set(`${this.namespace}.${base}.stop`, () => {
-            const pending = this.liveStarts.get(h.sn);
-            if (pending) {
-                pending.cancelled = true;
-            }
-            this.liveSessions.get(h.sn)?.stop('stopped');
+            this.stopLive(h);
             return Promise.resolve();
         });
         if (!this.liveSessions.has(h.sn)) {
             await this.setLiveStates(h, undefined);
         }
         this.go2rtcServer()?.register(h.oid);
+        await this.buildClipObjects(h);
+    }
+
+    private async buildClipObjects(h: DeviceHandle): Promise<void> {
+        const base = `${h.oid}.clip`;
+        await this.ensureChannel(base, 'Clip');
+        await this.ensureState(`${base}.record`, {
+            ...stateDef('Record a clip from the livestream', 'boolean', 'button'),
+            read: false,
+            write: true,
+        });
+        await this.ensureState(`${base}.recording`, stateDef('A clip is being recorded', 'boolean', 'indicator'));
+        await this.ensureState(`${base}.url`, stateDef('Clip URL (ioBroker files)', 'string', 'url'));
+        await this.ensureState(`${base}.path`, stateDef('Clip file on the ioBroker host', 'string', 'text'));
+        await this.ensureState(`${base}.updated`, stateDef('Clip recorded', 'number', 'value.time'));
+        await this.ensureState(
+            `${base}.error`,
+            stateDef('Why the last clip failed (empty when fine)', 'string', 'text'),
+        );
+        if (!this.clips.has(h.sn)) {
+            await this.setStateAsync(`${base}.recording`, false, true);
+        }
+        this.writeHandlers.set(`${this.namespace}.${base}.record`, () => this.makeClip(h));
+    }
+
+    /**
+     * Record a clip of a camera. A livestream that runs already is used and goes on; otherwise one is started for the
+     * clip and ends with it.
+     *
+     * @param h the camera
+     */
+    private async makeClip(h: DeviceHandle): Promise<void> {
+        if (this.clips.has(h.sn)) {
+            this.log.info(`${h.manifest.name}: a clip is already being recorded`);
+            return;
+        }
+        this.clips.add(h.sn);
+        const base = `${h.oid}.clip`;
+        const failed = async (e: unknown): Promise<void> => {
+            this.log.warn(`${h.manifest.name}: no clip recorded (${errText(e)})`);
+            await this.setStateAsync(`${base}.error`, errText(e), true);
+        };
+        try {
+            await this.setStateAsync(`${base}.recording`, true, true);
+            await this.setStateAsync(`${base}.error`, '', true);
+            await this.recordClipOf(h);
+        } catch (e) {
+            if (!this.unloading) {
+                await failed(e);
+            }
+        } finally {
+            this.clips.delete(h.sn);
+            if (!this.unloading) {
+                await this.setStateAsync(`${base}.recording`, false, true);
+            }
+        }
+    }
+
+    private async recordClipOf(h: DeviceHandle): Promise<void> {
+        const server = this.go2rtcServer();
+        const ffmpeg = this.go2rtcOpts?.ffmpeg;
+        if (!server || !ffmpeg) {
+            throw new Error('a clip needs ffmpeg and go2rtc, but at least one is not available on this host');
+        }
+        try {
+            if (!this.liveSessions.has(h.sn) && !this.liveStarts.has(h.sn)) {
+                this.clipStreams.add(h.sn);
+                await this.startLive(h);
+            }
+            const session = await this.playableSession(h);
+            const seconds = clampNumber(this.config.clipDurationSec, 1, 60, 10);
+            this.log.info(`${h.manifest.name}: recording a clip of ${seconds} s`);
+            const dir = path.join(this.dataDir(), 'clips');
+            mkdirSync(dir, { recursive: true });
+            const file = path.join(dir, `${h.oid}.mp4`);
+            await recordClip({
+                ffmpeg,
+                source: server.mp4Url(h.oid),
+                file,
+                seconds,
+                codec: session.codec,
+                signal: this.clipAbort.signal,
+            });
+            await this.ensureFilesMeta();
+            const name = `${h.oid}/clip.mp4`;
+            await this.writeFileAsync(this.namespace, name, await readFile(file));
+            await this.setStateAsync(`${h.oid}.clip.url`, `/files/${this.namespace}/${name}`, true);
+            await this.setStateAsync(`${h.oid}.clip.path`, file, true);
+            await this.setStateAsync(`${h.oid}.clip.updated`, Date.now(), true);
+        } finally {
+            if (this.clipStreams.has(h.sn) && !this.unloading) {
+                await this.delay(500); // go2rtc still counts the ffmpeg of the clip for a moment
+                const watched = await server.viewers(h.oid).catch(() => 0);
+                if (this.clipStreams.delete(h.sn) && !watched) {
+                    this.stopLive(h);
+                }
+            }
+        }
+    }
+
+    /** Wait until the camera's livestream is playable, through the second attempt of a failed start. */
+    private async playableSession(h: DeviceHandle): Promise<LiveSession> {
+        for (;;) {
+            const session = this.liveSessions.get(h.sn);
+            if (session?.active) {
+                return session;
+            }
+            if (this.unloading || (!session && !this.liveStarts.has(h.sn))) {
+                throw new Error('the livestream did not start');
+            }
+            await this.delay(200);
+        }
+    }
+
+    private stopLive(h: DeviceHandle): void {
+        const pending = this.liveStarts.get(h.sn);
+        if (pending) {
+            pending.cancelled = true;
+        }
+        this.liveSessions.get(h.sn)?.stop('stopped');
     }
 
     private go2rtcServer(): Go2rtcServer | undefined {
@@ -1351,9 +1549,9 @@ class EufyNext extends utils.Adapter {
      * Start a camera's livestream.
      *
      * @param h the camera
-     * @param retry this is the second attempt after a start the camera did not answer
+     * @param followUp set when the adapter starts the stream again on its own
      */
-    private async startLive(h: DeviceHandle, retry = false): Promise<void> {
+    private async startLive(h: DeviceHandle, followUp?: LiveFollowUp): Promise<void> {
         if (this.liveSessions.has(h.sn) || this.liveStarts.has(h.sn)) {
             this.log.info(`${h.manifest.name}: livestream already running`);
             return;
@@ -1365,11 +1563,11 @@ class EufyNext extends utils.Adapter {
             this.go2rtcIdleTimer = undefined;
         }
         try {
-            if (retry) {
-                await this.delay(LIVE_RETRY_MS);
+            if (followUp) {
+                await this.delay(followUp.delayMs);
             }
             if (!pending.cancelled) {
-                await this.startLiveSession(h, pending, retry);
+                await this.startLiveSession(h, pending, followUp);
             }
         } catch (e) {
             await this.setLiveError(h, errText(e));
@@ -1394,7 +1592,7 @@ class EufyNext extends utils.Adapter {
         }, GO2RTC_IDLE_MS);
     }
 
-    private async startLiveSession(h: DeviceHandle, pending: PendingStart, retry: boolean): Promise<void> {
+    private async startLiveSession(h: DeviceHandle, pending: PendingStart, followUp?: LiveFollowUp): Promise<void> {
         const server = this.go2rtcServer();
         const opts = this.go2rtcOpts;
         if (!server || !opts) {
@@ -1425,14 +1623,29 @@ class EufyNext extends utils.Adapter {
             return;
         }
         const maxSec = clampNumber(this.config.liveMaxDurationSec, 0, 86_400, 120);
+        const until = followUp?.until ?? (maxSec ? Date.now() + maxSec * 1000 : undefined);
+        const reopened = followUp?.reopened ?? 0;
         let snapshotTimer: ioBroker.Timeout | undefined;
         let playable = false;
+        const startedAt = Date.now();
         const session = new LiveSession(consumer, {
             stream,
             ffmpeg: opts.ffmpeg,
             target: pushUrl(opts, stream),
-            maxDurationMs: Math.min(maxSec * 1000, MAX_TIMER_MS),
+            maxDurationMs: until ? Math.min(Math.max(until - Date.now(), 1), MAX_TIMER_MS) : 0,
             audio: this.config.liveAudio !== false,
+            idleMs: clampNumber(this.config.liveIdleSec, 0, 3600, 20) * 1000,
+            // a clip needs the stream as well
+            viewers: () => (this.clips.has(h.sn) ? Promise.resolve(undefined) : server.viewers(stream)),
+            stallMs: reopened < LIVE_REOPEN_MAX ? undefined : LIVE_LAST_STALL_MS,
+            audioProfile: this.audioProfiles.get(h.sn),
+            onAudioProfile: p => {
+                if (p) {
+                    this.audioProfiles.set(h.sn, p);
+                } else {
+                    this.audioProfiles.delete(h.sn);
+                }
+            },
             log: { debug: m => this.log.debug(m), info: m => this.log.info(m), warn: m => this.log.warn(m) },
             timers: this.adapterTimers(),
             // only report the stream once go2rtc really has it, so a player opened on `active` never finds it empty
@@ -1447,12 +1660,15 @@ class EufyNext extends utils.Adapter {
                     snapshotTimer = this.setTimeout(() => {
                         void server
                             .frame(stream)
-                            .then(jpg => (jpg.length ? this.saveSnapshot(h, jpg) : undefined))
+                            .then(jpg => (jpg.length ? this.writeSnapshot(h, jpg) : undefined))
                             .catch(e => this.log.debug(`No frame from go2rtc for ${h.sn}: ${errText(e)}`));
                     }, 4000);
                 }
             },
-            onEnded: (reason, retryable) => {
+            onEnded: (reason, retryable, stalled) => {
+                const retries = followUp?.retries ?? 0;
+                const tryAgain =
+                    retries < LIVE_RETRY_MS.length && (!retries || Date.now() - startedAt < LIVE_QUICK_FAILURE_MS);
                 if (snapshotTimer) {
                     this.clearTimeout(snapshotTimer);
                 }
@@ -1460,11 +1676,33 @@ class EufyNext extends utils.Adapter {
                     this.liveSessions.delete(h.sn);
                 }
                 this.bg(this.setLiveStates(h, undefined));
-                if (playable || reason === 'stopped' || reason === 'adapter stopping') {
+                if (playable && stalled && !this.unloading) {
+                    if (reopened < LIVE_REOPEN_MAX && (!until || until - Date.now() > 2 * LIVE_REOPEN_MS)) {
+                        this.log.info(`${h.manifest.name}: livestream stalled (${reason}) — opening it again`);
+                        this.bg(
+                            this.startLive(h, {
+                                retries: 0,
+                                delayMs: LIVE_REOPEN_MS,
+                                reopened: reopened + 1,
+                                until,
+                            }),
+                        );
+                    } else {
+                        this.log.warn(`${h.manifest.name}: livestream ended (${reason})`);
+                        this.bg(this.setLiveError(h, reason));
+                    }
+                } else if (playable || reason === 'stopped' || reason === 'adapter stopping') {
                     this.log.info(`${h.manifest.name}: livestream ended (${reason})`);
-                } else if (retryable && !retry && !this.unloading) {
-                    this.log.info(`${h.manifest.name}: livestream did not start (${reason}) — trying once more`);
-                    this.bg(this.startLive(h, true));
+                } else if (retryable && tryAgain && !this.unloading) {
+                    this.log.info(`${h.manifest.name}: livestream did not start (${reason}) — trying again`);
+                    this.bg(
+                        this.startLive(h, {
+                            retries: retries + 1,
+                            delayMs: stalled ? LIVE_REOPEN_MS : LIVE_RETRY_MS[retries],
+                            reopened,
+                            until: followUp?.until,
+                        }),
+                    );
                 } else {
                     // never became playable: a failed start — tell the user (and visualisations) why
                     this.log.warn(`${h.manifest.name}: livestream could not be started (${reason})`);
@@ -1531,7 +1769,8 @@ class EufyNext extends utils.Adapter {
             throw new Error(`${capAccessor}.${name} is not available on ${h.sn}`);
         }
         this.log.debug(`${h.sn}: ${capAccessor}.${name}(${args.map(a => JSON.stringify(a)).join(', ')})`);
-        await (fn as (...a: unknown[]) => unknown).apply(obj, args);
+        const call = async (): Promise<unknown> => await (fn as (...a: unknown[]) => unknown).apply(obj, args);
+        await (capAccessor === 'ptz' ? this.repeatIfClosed(h, call) : call());
     }
 
     /** Write a read value: the stateful action bound to it, else its setter, else the flat property writer. */

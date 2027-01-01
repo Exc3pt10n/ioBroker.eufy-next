@@ -5,7 +5,7 @@
  * appended to $FAKE_SDK_LOG for the test to inspect.
  */
 import { EventEmitter } from "node:events";
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import * as real from "@mega-yfue/eufy-sdk";
 import { thingDescription } from "./things.mjs";
 
@@ -74,6 +74,12 @@ class FakeLive extends EventEmitter {
         let ai = 0;
         this.timers = [
             v.length && setInterval(() => {
+                // the camera goes silent without closing the stream, once, when the test asks for it
+                if (process.env.FAKE_SDK_STALL && existsSync(process.env.FAKE_SDK_STALL)) {
+                    this.stalled = true;
+                    rmSync(process.env.FAKE_SDK_STALL);
+                }
+                if (this.stalled) return;
                 const u = v[vi++ % v.length];
                 this.emit("video", { keyframe: isIdr(u), codec: "h264", width: 320, height: 240, data: u });
             }, 1000 / (Number(process.env.FAKE_SDK_FPS) || 15)),
@@ -99,7 +105,8 @@ class FakeLive extends EventEmitter {
     }
 }
 
-let liveFailed = false;
+let liveFailures = 0;
+let ptzClosed = false;
 
 function makeDevice(client, sn = SN) {
     const model = sn.slice(0, 5);
@@ -116,14 +123,18 @@ function makeDevice(client, sn = SN) {
     const ctx = { channel: 0, codec: "camera", paramIds: params, capabilities: new Set(CAPS), model, serial: sn, things };
     const sink = {
         dispatch: async (cmd) => {
+            // the connection closes under the first "go to preset": the adapter sends it once more
+            if (cmd.param === 6035 && !ptzClosed) {
+                ptzClosed = true;
+                throw new Error("rtc data channel closed");
+            }
             record({ type: "command", cmd });
         },
     };
     const media = {
-        // the first start is not answered, as battery cameras do now and then: the adapter tries once more
+        // the first two starts are refused, as battery cameras do now and then: the adapter tries again
         live: async () => {
-            if (liveFailed) return new FakeLive();
-            liveFailed = true;
+            if (liveFailures++ >= 2) return new FakeLive();
             record({ type: "liveFailed" });
             const c = new EventEmitter();
             c.stop = c.pause = c.resume = () => {};

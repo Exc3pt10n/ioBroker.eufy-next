@@ -260,6 +260,9 @@ export class Go2rtcServer {
         return this.opts.timers ?? nodeTimers;
     }
 
+    /** Pictures the adapter is taking right now. */
+    private ownFrames = 0;
+
     public get running(): boolean {
         return !!this.proc && this.proc.exitCode === null;
     }
@@ -341,10 +344,19 @@ export class Go2rtcServer {
         }
     }
 
+    private apiUrl(path: string): string {
+        const host = this.opts.https ? '127.0.0.1' : localHost(this.opts);
+        return `http://${host}:${internalApiPort(this.opts)}${path}`;
+    }
+
+    /** The stream as MP4, beginning with a keyframe, for programs on this host. */
+    public mp4Url(stream: string): string {
+        return this.apiUrl(`/api/stream.mp4?src=${encodeURIComponent(stream)}`);
+    }
+
     /** Call go2rtc's API on loopback. */
     public async api(path: string, method = 'GET'): Promise<Response> {
-        const host = this.opts.https ? '127.0.0.1' : localHost(this.opts);
-        const res = await fetch(`http://${host}:${internalApiPort(this.opts)}${path}`, {
+        const res = await fetch(this.apiUrl(path), {
             method,
             signal: AbortSignal.timeout(5000),
         });
@@ -365,8 +377,25 @@ export class Go2rtcServer {
 
     /** A JPEG of the stream's current picture (go2rtc decodes it with ffmpeg). */
     public async frame(stream: string): Promise<Buffer> {
-        const res = await this.api(`/api/frame.jpeg?src=${encodeURIComponent(stream)}`);
-        return Buffer.from(await res.arrayBuffer());
+        this.ownFrames++;
+        try {
+            const res = await this.api(`/api/frame.jpeg?src=${encodeURIComponent(stream)}`);
+            return Buffer.from(await res.arrayBuffer());
+        } finally {
+            this.ownFrames--;
+        }
+    }
+
+    /** How many players have the stream open; undefined while the adapter itself takes a picture (it counts too). */
+    public async viewers(stream: string): Promise<number | undefined> {
+        if (this.ownFrames) {
+            return undefined;
+        }
+        const all = (await (await this.api('/api/streams')).json()) as Record<
+            string,
+            { consumers?: unknown[] | null } | undefined
+        >;
+        return this.ownFrames ? undefined : (all[stream]?.consumers?.length ?? 0);
     }
 
     public async stop(): Promise<void> {
@@ -413,15 +442,31 @@ export interface LiveConsumerLike {
     on: LiveOn;
 }
 
+/** How often `ready` is asked. */
+const READY_POLL_MS = 100;
+/** How often the players of a stream are counted. */
+const VIEWER_POLL_MS = 3000;
+
+/** What a camera's sound looks like; learned once, it lets the next stream start without waiting for the sound. */
+export interface AudioProfile {
+    codec: 'aac-lc' | 'g711a';
+    frameMs: number;
+    silence: Buffer;
+}
+
 export interface LiveSessionOptions {
     stream: string;
     ffmpeg: string;
     target: string;
     /** Stop after this many ms (0 = never). */
     maxDurationMs: number;
-    /** How long to collect frames to learn whether audio comes along before ffmpeg starts. */
+    /** How long to wait for the camera's sound at most before ffmpeg starts; it starts at once when sound arrives. */
     audioProbeMs?: number;
-    /** Give up when no video keyframe arrives within this time. */
+    /**
+     * Give up when no video keyframe arrives within this time. The default is longer than the SDK's own deadline
+     * (25 s): when the SDK gives up, it ends the camera stream, so the next start gets a new one. After a stop from
+     * here it would keep the stuck stream for another 8 s and hand it to the next start.
+     */
     firstFrameTimeoutMs?: number;
     /**
      * Resolves true once the player side really has the stream (go2rtc reports a producer). Polled after ffmpeg
@@ -430,6 +475,16 @@ export interface LiveSessionOptions {
     ready?: () => Promise<boolean>;
     /** Give up when `ready` does not turn true within this time after ffmpeg started. */
     readyTimeoutMs?: number;
+    /** End the stream when the camera sends no picture for this long (default 5 s). */
+    stallMs?: number;
+    /** End the stream this long after the last player left it (0 or absent = never). */
+    idleMs?: number;
+    /** How many players have the stream open; undefined when that is not known at the moment. */
+    viewers?: () => Promise<number | undefined>;
+    /** The sound this camera sent in an earlier stream. */
+    audioProfile?: AudioProfile;
+    /** Called when the camera's sound is known and differs from `audioProfile`. */
+    onAudioProfile?: (profile: AudioProfile | undefined) => void;
     /** Pass the camera's sound on (default true). Without it the stream is video only. */
     audio?: boolean;
     log: LiveLogger;
@@ -438,9 +493,10 @@ export interface LiveSessionOptions {
     onActive: () => void;
     /**
      * Called once, whenever and however the session ends. `retryable`: the camera did not deliver, so another start
-     * may succeed (not after a stop, an unsupported codec or a failure of ffmpeg/go2rtc on this host).
+     * may succeed (not after a stop, an unsupported codec or a failure of ffmpeg/go2rtc on this host). `stalled`: the
+     * stream was open, but no pictures came any more.
      */
-    onEnded: (reason: string, retryable: boolean) => void;
+    onEnded: (reason: string, retryable: boolean, stalled: boolean) => void;
 }
 
 /**
@@ -462,8 +518,12 @@ export class LiveSession {
     private silence?: Buffer;
     private audioFrameMs = 64;
     private lastAudioAt = 0;
+    private lastVideoAt = 0;
+    private audioHeard = false;
     private audioTick?: unknown;
-    private stats = { video: 0, keyframes: 0, audio: 0, silence: 0 };
+    private stallTick?: unknown;
+    private viewerTick?: unknown;
+    private stats = { video: 0, keyframes: 0, audio: 0, silence: 0, longestPauseMs: 0 };
     private readonly timers: TimerApi;
     private deadline = 0;
 
@@ -490,7 +550,7 @@ export class LiveSession {
                 if (!this.started) {
                     this.end('no video keyframe from the camera', true);
                 }
-            }, o.firstFrameTimeoutMs ?? 20_000),
+            }, o.firstFrameTimeoutMs ?? 27_000),
         );
         if (this.deadline) {
             this.timerHandles.push(this.timers.set(() => this.end('maximum duration reached'), o.maxDurationMs));
@@ -499,6 +559,10 @@ export class LiveSession {
 
     public get active(): boolean {
         return this.playable && !this.ended;
+    }
+
+    public get codec(): 'h264' | 'h265' | undefined {
+        return this.videoCodec;
     }
 
     private onVideo(f: { keyframe: boolean; codec: string; data: Buffer }): void {
@@ -514,9 +578,19 @@ export class LiveSession {
                 return;
             }
             this.videoCodec = f.codec;
-            this.timerHandles.push(this.timers.set(() => this.startFfmpeg(), this.o.audioProbeMs ?? 1500));
+            // ffmpeg's inputs are fixed once it runs, so wait for the sound first (`onAudio` ends the wait early)
+            const known = this.o.audio === false ? undefined : this.o.audioProfile;
+            if (known) {
+                this.audioCodec = known.codec;
+                this.audioFrameMs = known.frameMs;
+                this.silence = known.silence;
+            }
+            const probeMs = known || this.o.audio === false ? 0 : (this.o.audioProbeMs ?? 1500);
+            this.timerHandles.push(this.timers.set(() => this.startFfmpeg(), probeMs));
         }
         this.stats.video++;
+        this.notePause();
+        this.lastVideoAt = Date.now();
         if (f.keyframe) {
             this.stats.keyframes++;
         }
@@ -541,11 +615,29 @@ export class LiveSession {
                 );
             }
         }
+        if (!this.audioHeard && (f.codec === 'aac-lc' || f.codec === 'g711a')) {
+            this.audioHeard = true;
+            this.reportAudioProfile(f.codec, f.data);
+        }
         if (f.codec === this.audioCodec) {
             this.stats.audio++;
             this.lastAudioAt = Date.now();
             this.write('a', f.data);
+            this.startFfmpeg(); // no-op once it runs
         }
+    }
+
+    /** Tell the owner what this camera's sound looks like, when it did not know or knew something else. */
+    private reportAudioProfile(codec: 'aac-lc' | 'g711a', data: Buffer): void {
+        const known = this.o.audioProfile;
+        const silence = codec === 'aac-lc' ? silentAdtsFrame(data) : Buffer.alloc(1024, 0xd5);
+        if (known?.codec === codec && silence?.equals(known.silence)) {
+            return;
+        }
+        // without silence to fill in, ffmpeg would wait for the first real sound: nothing worth remembering
+        this.o.onAudioProfile?.(
+            silence ? { codec, silence, frameMs: codec === 'aac-lc' ? audioFrameMs(data) : 64 } : undefined,
+        );
     }
 
     private write(kind: 'v' | 'a', data: Buffer): void {
@@ -591,6 +683,7 @@ export class LiveSession {
             this.scheduleSilence();
         }
         this.started = true;
+        this.watchVideo();
         this.waitReady(Date.now() + (this.o.readyTimeoutMs ?? 20_000));
     }
 
@@ -615,6 +708,57 @@ export class LiveSession {
         }, this.audioFrameMs);
     }
 
+    /** Remember the longest time without a picture: the log then tells a choppy stream from one that stopped. */
+    private notePause(): void {
+        if (this.lastVideoAt) {
+            this.stats.longestPauseMs = Math.max(this.stats.longestPauseMs, Date.now() - this.lastVideoAt);
+        }
+    }
+
+    /**
+     * End the stream when the camera stops sending pictures without closing it. Nothing else notices: the silence
+     * filled in for missing sound keeps ffmpeg and go2rtc going.
+     */
+    private watchVideo(): void {
+        const left = this.lastVideoAt + (this.o.stallMs ?? 5000) - Date.now();
+        if (left <= 0) {
+            this.end('the camera sends no more pictures', true, true);
+            return;
+        }
+        this.stallTick = this.timers.set(() => this.watchVideo(), left);
+    }
+
+    /**
+     * End the stream when its last player has left. A stream nobody has opened yet is left alone: it may be meant for
+     * a still, a script or a player that takes its time.
+     */
+    private watchViewers(lastSeenAt?: number): void {
+        const { viewers, idleMs } = this.o;
+        if (!viewers || !idleMs) {
+            return;
+        }
+        this.viewerTick = this.timers.set(
+            () => {
+                viewers()
+                    .catch(() => undefined) // go2rtc is busy: ask again
+                    .then(count => {
+                        if (this.ended) {
+                            return;
+                        }
+                        if (count === 0 && lastSeenAt !== undefined && Date.now() - lastSeenAt >= idleMs) {
+                            this.end('nobody is watching any more');
+                            return;
+                        }
+                        // an unknown count must not end the stream
+                        const seen = count || (count === undefined && lastSeenAt !== undefined);
+                        this.watchViewers(seen ? Date.now() : lastSeenAt);
+                    })
+                    .catch(e => this.o.log.warn(`[${this.o.stream}] ${String(e)}`));
+            },
+            Math.min(VIEWER_POLL_MS, idleMs),
+        );
+    }
+
     /** Poll `ready` until the player side has the stream, then report the session active. */
     private waitReady(deadline: number): void {
         if (this.ended) {
@@ -628,18 +772,19 @@ export class LiveSession {
                 }
                 if (ok) {
                     this.playable = true;
+                    this.watchViewers();
                     this.o.onActive();
                 } else if (Date.now() > deadline) {
                     this.end('the player received no data from the camera (go2rtc has no stream)');
                 } else {
-                    this.timerHandles.push(this.timers.set(() => this.waitReady(deadline), 250));
+                    this.timerHandles.push(this.timers.set(() => this.waitReady(deadline), READY_POLL_MS));
                 }
             },
             () => {
                 if (Date.now() > deadline) {
                     this.end('go2rtc did not answer');
                 } else if (!this.ended) {
-                    this.timerHandles.push(this.timers.set(() => this.waitReady(deadline), 250));
+                    this.timerHandles.push(this.timers.set(() => this.waitReady(deadline), READY_POLL_MS));
                 }
             },
         );
@@ -650,7 +795,7 @@ export class LiveSession {
         this.end(reason);
     }
 
-    private end(reason: string, retryable = false): void {
+    private end(reason: string, retryable = false, stalled = false): void {
         if (this.ended) {
             return;
         }
@@ -658,13 +803,17 @@ export class LiveSession {
         for (const t of this.timerHandles) {
             this.timers.clear(t);
         }
-        if (this.audioTick !== undefined) {
-            this.timers.clear(this.audioTick);
+        for (const t of [this.audioTick, this.stallTick, this.viewerTick]) {
+            if (t !== undefined) {
+                this.timers.clear(t);
+            }
         }
+        this.notePause();
         const st = this.stats;
         this.o.log.debug(
             `[${this.o.stream}] ${st.video} video frames (${st.keyframes} keyframes), ${st.audio} audio frames` +
-                `${this.audioCodec ? ` (${this.audioCodec})` : ''}, ${st.silence} silence frames filled in`,
+                `${this.audioCodec ? ` (${this.audioCodec})` : ''}, ${st.silence} silence frames filled in, ` +
+                `longest pause without a picture ${(st.longestPauseMs / 1000).toFixed(1)} s`,
         );
         this.pending = [];
         try {
@@ -680,6 +829,6 @@ export class LiveSession {
             proc.once('exit', () => this.timers.clear(kill));
             proc.kill('SIGTERM');
         }
-        this.o.onEnded(reason, retryable && !this.playable);
+        this.o.onEnded(reason, retryable && !this.playable, stalled);
     }
 }

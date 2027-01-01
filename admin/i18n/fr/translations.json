@@ -54,5 +54,9 @@
     "Verbose SDK logging (info/warn of the SDK in the ioBroker log)": "Journalisation détaillée du SDK (info/warn du SDK dans le journal ioBroker)",
     "Livestream with sound (pauses in the camera's sound are filled with silence)": "Flux en direct avec son (les pauses du son de la caméra sont comblées par du silence)",
     "Listen on address": "Écouter sur l'adresse",
-    "Address of this host the player, RTSP and WebRTC listen on; 0.0.0.0 = all interfaces": "Adresse de cet hôte sur laquelle le lecteur, RTSP et WebRTC écoutent ; 0.0.0.0 = toutes les interfaces"
+    "Address of this host the player, RTSP and WebRTC listen on; 0.0.0.0 = all interfaces": "Adresse de cet hôte sur laquelle le lecteur, RTSP et WebRTC écoutent ; 0.0.0.0 = toutes les interfaces",
+    "End when nobody is watching (seconds, 0 = never)": "Terminer quand personne ne regarde (secondes, 0 = jamais)",
+    "Ends a livestream this long after the last player was closed": "Termine un flux ce délai après la fermeture du dernier lecteur",
+    "Length of a clip (seconds)": "Durée d'un clip (secondes)",
+    "Recorded with <serial>.clip.record": "Enregistré avec <serial>.clip.record"
 }

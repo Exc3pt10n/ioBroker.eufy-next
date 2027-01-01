@@ -7,6 +7,11 @@ der englischen [README](../../README.md).
 
 > Unabhängiges, inoffizielles Projekt – nicht mit Anker Innovations oder eufy verbunden.
 
+> **Hinweis:** Für eufy-Geräte, die sich per P2P verbinden, zum Beispiel über eine HomeBase, gibt es auch den Adapter
+> [eusec](https://github.com/iobroker-community-adapters/ioBroker.eusec). Beide Adapter können parallel installiert
+> werden. Kameras, die ohne HomeBase WebRTC nutzen, etwa die eufyCam S4 (T8172), brauchen für den Livestream
+> eufy-next.
+
 ## Verfügbarkeit
 
 Der Adapter steht im ioBroker-Repository „Beta (latest)“ und wird über npm als `iobroker.eufy-next` verteilt.
@@ -38,7 +43,8 @@ anbietet (z. B. `camera.nightVision`, `battery.level`, `arming.mode`, `light.bri
   verspätet bereit, holt der Adapter es bis zu eine Minute nach dem Ereignis.
 - **Livestream:** `livestream.start` drücken. Sobald der Player Daten von der Kamera hat, wird `livestream.active` zu
   `true` und `livestream.url` enthält die Player-Seite (go2rtc, Port 1984). Antwortet die Kamera nicht, versucht
-  der Adapter den Start einmal erneut; schlägt auch das fehl, steht der Grund in `livestream.error`. go2rtc endet eine
+  der Adapter den Start einmal erneut; schlägt auch das fehl, steht der Grund in `livestream.error`. Sendet die Kamera
+  während des Streams keine Bilder mehr, wird er neu geöffnet. go2rtc endet eine
   Minute nach dem letzten Stream. Der Adapter lädt go2rtc einmalig von GitHub (feste
   Version mit geprüfter Prüfsumme). Ohne Zugriff auf github.com lässt sich in den Einstellungen der Pfad zu einem
   eigenen go2rtc angeben. Akku-Kameras senden ihren Ton nur stoßweise; Pausen füllt der Adapter mit Stille,
@@ -46,6 +52,11 @@ anbietet (z. B. `camera.nightVision`, `battery.level`, `arming.mode`, `light.bri
   Der Stream endet nach der Höchstdauer (Standard 120 s), weil Akku-Kameras beim Streamen leerlaufen. Den Player-Port
   nur im Heimnetz nutzen und nicht ins Internet weiterleiten. Mit *Auf Adresse lauschen* lässt sich go2rtc auf eine
   Adresse des Hosts beschränken (Standard `0.0.0.0` = alle Schnittstellen).
+  20 Sekunden nach dem Schließen des letzten Players endet er von selbst (einstellbar, 0 = nie).
+- **Clips:** `clip.record` speichert die nächsten Sekunden einer Kamera (Standard 10 s) als MP4 mit Ton. Läuft kein
+  Livestream, startet der Adapter einen und beendet ihn danach. `clip.updated` ändert sich, wenn der Clip fertig ist;
+  `clip.path` ist die Datei auf dem ioBroker-Host, `clip.url` die Adresse im ioBroker-Dateisystem. Jeder neue Clip ersetzt
+  den letzten.
 - **Station:** `station.reboot` startet eine HomeBase oder eine Kamera ohne HomeBase neu; `station.p2pConnected` zeigt
   eine offene P2P-Sitzung (`false` ist der normale Ruhezustand).
 - **PTZ-Presets** (`ptz.presetGoto` …), 360°-Schwenk (`ptz.rotate360`) und Bewegungsverfolgung (`ptz.motionTracking`), **Schnellantworten** der Türklingel (`doorbell.quickResponse`) sowie

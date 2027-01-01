@@ -248,6 +248,32 @@
                     "label": "Maximum duration (seconds, 0 = unlimited)",
                     "xl": 3
                 },
+                "liveIdleSec": {
+                    "type": "number",
+                    "min": 0,
+                    "max": 3600,
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 4,
+                    "lg": 3,
+                    "disabled": "!data.liveEnabled",
+                    "label": "End when nobody is watching (seconds, 0 = never)",
+                    "help": "Ends a livestream this long after the last player was closed",
+                    "xl": 3
+                },
+                "clipDurationSec": {
+                    "type": "number",
+                    "min": 1,
+                    "max": 60,
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 4,
+                    "lg": 3,
+                    "disabled": "!data.liveEnabled",
+                    "label": "Length of a clip (seconds)",
+                    "help": "Recorded with <serial>.clip.record",
+                    "xl": 3
+                },
                 "bind": {
                     "type": "ip",
                     "listenOnAllPorts": true,

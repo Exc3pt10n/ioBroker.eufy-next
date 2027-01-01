@@ -36,13 +36,28 @@ The adapter is TypeScript, compiled to CommonJS (`build/`), and loads the SDK wi
   data, so `LiveSession` fills pauses with silence at the real frame rate (silent mono AAC-LC block `01 18 20 07`
   under the camera's ADTS header; 0xD5 for G.711). The integration test uses `FAKE_SDK_AUDIO=sparse`; a reproduction
   with Chromium (playwright) showed `currentTime` stuck at 0 without the fill.
-  A start the camera did not deliver for (`retryable` in `onEnded`) is repeated once; `liveStarts` holds starts without
+  A start the camera did not deliver for (`retryable` in `onEnded`) is repeated once, a refused one twice (`LIVE_RETRY_MS`); `liveStarts` holds starts without
   a session yet, so a stop can cancel them. go2rtc ends after 60 s without a stream (`watchGo2rtcIdle`, issue #21).
+  ffmpeg starts with the first sound; `audioProbeMs` is only the longest wait for it. `firstFrameTimeoutMs` (27 s) must
+  stay above the SDK's own start deadline (25 s): only when the SDK gives up is the stream torn down at once, otherwise
+  it lingers for 8 s and the second attempt joins the stuck one (RTC cameras ignore `lingerMs`, SDK 0.8).
+  `audioProfiles` keeps each camera's sound format, so later streams start ffmpeg with the first keyframe.
+  `watchVideo` ends a stream without pictures for 5 s (`stalled`); `startLive` opens it again after `LIVE_REOPEN_MS`
+  (longer than the SDK's 8 s linger), at most `LIVE_REOPEN_MAX` times and within the first start's maximum duration.
+  After that only 30 s without a picture end it: a remote P2P route was seen to deliver in bursts with long pauses.
+  `watchViewers` ends a stream `liveIdleSec` after its last go2rtc consumer left, never before a first one was seen. The
+  adapter's own consumers must not count: `viewers()` is unknown during `frame()` and while a clip is recorded.
+- `src/lib/clip.ts`: receives go2rtc's `stream.mp4` into a file, then ffmpeg copies it. Tried and dropped: RTSP starts
+  anywhere, so a short clip can miss every keyframe; ffmpeg reading the URL directly stalls on slow streams. The SDK's
+  `record` does not work for RTC cameras (T8172). `clipStreams` marks streams started only for a clip.
 - `src/lib/go2rtc-binary.ts`: go2rtc is `go2rtcPath`, else the release pinned in `src/lib/go2rtc-release.ts` (version
   and SHA-256 per platform, generated), downloaded from GitHub into `<instance data>/go2rtc/`. Without a connection an
   older release that is already there is used. The npm package `go2rtc-static` ends at 1.9.4 — do not go back to it.
 - `src/lib/snapshot.ts`: event thumbnails. The SDK tries a 404 again until about 6 s after the push and keeps the picture
   of the previous event meanwhile, so the adapter compares the buffer (`isOld`) and later downloads the address itself.
+  The still taken from a running livestream goes through `writeSnapshot`, not `saveSnapshot`, so it does not supersede
+  an event thumbnail that is still on its way. T8172 thumbnails are not readable (probably encrypted, no decoder in
+  SDK 0.8/0.9 beta).
 - Every device has `info.available` (`indicator.reachable`) and the inverted `info.unreachable`
   (`indicator.maintenance.unreach`, required by the type detector); set both through `setAvailable()`.
 - `common.declareUsedResources: true`: the adapter registers go2rtc's ports itself (`usedPorts()` in livestream.ts:
@@ -62,7 +77,7 @@ The adapter is TypeScript, compiled to CommonJS (`build/`), and loads the SDK wi
 ## Tests
 
 - `npm test` = unit tests (`test/mapping.test.mjs` over all capabilities of the installed SDK,
-  `test/livestream.test.mjs`, `test/snapshot.test.mjs`,
+  `test/livestream.test.mjs`, `test/snapshot.test.mjs`, `test/clip.test.mjs`,
   `test/go2rtc-binary.test.mjs`) + package test.
 - `npm run test:integration`: real js-controller; the second suite replaces the SDK via a module hook with
   `test/fixtures/fake-sdk.mjs` (fake cloud, real SDK capability objects; the fake camera plays H.264/AAC created with

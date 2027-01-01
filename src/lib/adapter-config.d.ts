@@ -23,6 +23,8 @@ declare global {
             liveRtspPort: number;
             liveWebrtcPort: number;
             liveMaxDurationSec: number;
+            liveIdleSec: number;
+            clipDurationSec: number;
             liveRtspUsername: string;
             liveRtspPassword: string;
             liveSnapshot: boolean;

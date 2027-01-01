@@ -1,8 +1,47 @@
 {
     "common": {
         "name": "eufy-next",
-        "version": "0.13.0",
+        "version": "0.14.0",
         "news": {
+            "0.14.0": {
+                "en": "New: record a clip of a camera as an MP4 file (clip.record). A livestream now ends 20 seconds after the last player was closed (adjustable).",
+                "de": "Neu: Clip einer Kamera als MP4-Datei aufnehmen (clip.record). Ein Livestream endet jetzt 20 Sekunden nach dem Schließen des letzten Players (einstellbar).",
+                "ru": "Новое: запись клипа камеры в файл MP4 (clip.record). Трансляция теперь завершается через 20 секунд после закрытия последнего плеера (настраивается).",
+                "pt": "Novo: gravar um clipe de uma câmara como ficheiro MP4 (clip.record). Uma transmissão termina agora 20 segundos depois de fechado o último leitor (ajustável).",
+                "nl": "Nieuw: een clip van een camera opnemen als MP4-bestand (clip.record). Een livestream eindigt nu 20 seconden nadat de laatste speler is gesloten (instelbaar).",
+                "fr": "Nouveau : enregistrer un clip d'une caméra en fichier MP4 (clip.record). Un flux se termine désormais 20 secondes après la fermeture du dernier lecteur (réglable).",
+                "it": "Novità: registrare una clip di una telecamera come file MP4 (clip.record). Una diretta termina ora 20 secondi dopo la chiusura dell'ultimo lettore (regolabile).",
+                "es": "Nuevo: grabar un clip de una cámara como archivo MP4 (clip.record). Una transmisión termina ahora 20 segundos después de cerrar el último reproductor (ajustable).",
+                "pl": "Nowość: nagrywanie klipu z kamery jako pliku MP4 (clip.record). Transmisja kończy się teraz 20 sekund po zamknięciu ostatniego odtwarzacza (można zmienić).",
+                "uk": "Нове: запис кліпу камери у файл MP4 (clip.record). Трансляція тепер завершується через 20 секунд після закриття останнього плеєра (налаштовується).",
+                "zh-cn": "新增：将摄像头片段录制为 MP4 文件（clip.record）。最后一个播放器关闭 20 秒后直播自动结束（可调整）。"
+            },
+            "0.13.2": {
+                "en": "A livestream whose camera stops sending pictures is noticed and opened again. Livestreams start a little faster from the second time on. The log says more about event thumbnails that cannot be loaded.",
+                "de": "Ein Livestream, dessen Kamera keine Bilder mehr sendet, wird erkannt und neu geöffnet. Livestreams starten ab dem zweiten Mal etwas schneller. Das Log sagt mehr über Vorschaubilder, die nicht geladen werden können.",
+                "ru": "Трансляция, камера которой перестала передавать изображение, распознаётся и открывается заново. Со второго раза трансляции запускаются немного быстрее. Журнал подробнее сообщает о снимках событий, которые не удалось загрузить.",
+                "pt": "Uma transmissão cuja câmara deixa de enviar imagens é detetada e aberta de novo. A partir da segunda vez, as transmissões iniciam um pouco mais depressa. O registo diz mais sobre miniaturas de eventos que não podem ser carregadas.",
+                "nl": "Een livestream waarvan de camera geen beelden meer stuurt, wordt herkend en opnieuw geopend. Livestreams starten vanaf de tweede keer iets sneller. Het logboek zegt meer over miniaturen die niet kunnen worden geladen.",
+                "fr": "Un flux dont la caméra n'envoie plus d'images est détecté et rouvert. Les flux démarrent un peu plus vite à partir de la deuxième fois. Le journal en dit plus sur les miniatures d'événements qui ne peuvent pas être chargées.",
+                "it": "Una diretta la cui telecamera non invia più immagini viene riconosciuta e riaperta. Le dirette si avviano un po' più velocemente dalla seconda volta. Il registro dice di più sulle miniature degli eventi che non si possono caricare.",
+                "es": "Una transmisión cuya cámara deja de enviar imágenes se detecta y se abre de nuevo. Las transmisiones se inician algo más rápido a partir de la segunda vez. El registro dice más sobre las miniaturas de eventos que no se pueden cargar.",
+                "pl": "Transmisja, której kamera przestaje wysyłać obraz, jest wykrywana i otwierana ponownie. Od drugiego razu transmisje uruchamiają się nieco szybciej. Dziennik podaje więcej o miniaturach zdarzeń, których nie można pobrać.",
+                "uk": "Трансляція, камера якої перестала надсилати зображення, розпізнається і відкривається знову. З другого разу трансляції запускаються трохи швидше. Журнал докладніше повідомляє про знімки подій, які не вдалося завантажити.",
+                "zh-cn": "摄像头停止发送画面的直播会被识别并重新打开。从第二次起，直播启动会稍快一些。日志会提供更多关于无法加载的事件缩略图的信息。"
+            },
+            "0.13.1": {
+                "en": "Livestreams start faster, and a second attempt uses a new camera stream. The picture of a doorbell event is also saved when a livestream is opened meanwhile. PTZ commands are repeated once when the connection closed.",
+                "de": "Livestreams starten schneller, und ein zweiter Versuch nutzt einen neuen Kamerastream. Das Bild eines Klingelereignisses wird auch gespeichert, wenn währenddessen ein Livestream geöffnet wird. PTZ-Befehle werden einmal wiederholt, wenn die Verbindung geschlossen wurde.",
+                "ru": "Трансляции запускаются быстрее, а вторая попытка использует новый поток камеры. Снимок события звонка сохраняется и тогда, когда в это время открывается трансляция. Команды PTZ повторяются один раз, если соединение было закрыто.",
+                "pt": "As transmissões iniciam mais depressa e uma segunda tentativa usa um novo fluxo da câmara. A imagem de um toque da campainha também é guardada quando uma transmissão é aberta entretanto. Os comandos PTZ são repetidos uma vez se a ligação tiver sido fechada.",
+                "nl": "Livestreams starten sneller en een tweede poging gebruikt een nieuwe camerastream. De afbeelding van een deurbelgebeurtenis wordt ook opgeslagen als intussen een livestream wordt geopend. PTZ-opdrachten worden één keer herhaald als de verbinding werd gesloten.",
+                "fr": "Les flux en direct démarrent plus vite et une seconde tentative utilise un nouveau flux de la caméra. L'image d'un appel de la sonnette est aussi enregistrée si un flux est ouvert entre-temps. Les commandes PTZ sont répétées une fois si la connexion a été fermée.",
+                "it": "Le dirette si avviano più velocemente e un secondo tentativo usa un nuovo flusso della telecamera. L'immagine di un evento del campanello viene salvata anche se nel frattempo si apre una diretta. I comandi PTZ vengono ripetuti una volta se la connessione è stata chiusa.",
+                "es": "Las transmisiones se inician más rápido y un segundo intento usa un nuevo flujo de la cámara. La imagen de un evento del timbre también se guarda si entretanto se abre una transmisión. Los comandos PTZ se repiten una vez si se cerró la conexión.",
+                "pl": "Transmisje uruchamiają się szybciej, a druga próba używa nowego strumienia kamery. Obraz zdarzenia dzwonka jest zapisywany także wtedy, gdy w międzyczasie otwarto transmisję. Polecenia PTZ są powtarzane raz, jeśli połączenie zostało zamknięte.",
+                "uk": "Трансляції запускаються швидше, а друга спроба використовує новий потік камери. Знімок події дзвінка зберігається й тоді, коли в цей час відкривається трансляція. Команди PTZ повторюються один раз, якщо з'єднання було закрито.",
+                "zh-cn": "直播启动更快，第二次尝试会使用新的摄像头流。即使期间打开了直播，门铃事件的图片也会被保存。如果连接已关闭，PTZ 命令会重复发送一次。"
+            },
             "0.13.0": {
                 "en": "go2rtc 1.11.0 instead of 1.9.4: the still from an H.265 livestream works. The adapter now downloads go2rtc itself from GitHub (fixed version, checksum verified); without access to github.com set the path to an own go2rtc.",
                 "de": "go2rtc 1.11.0 statt 1.9.4: Das Standbild aus einem H.265-Livestream funktioniert. Der Adapter lädt go2rtc jetzt selbst von GitHub (feste Version, geprüfte Prüfsumme); ohne Zugriff auf github.com den Pfad zu einem eigenen go2rtc angeben.",
@@ -54,45 +93,6 @@
                 "pl": "eufy-sdk 0.7: ustawienia i ich opcje odpowiadają opisowi produktu eufy. Niezgodność: niektóre opcje mają nowe numery (np. tryb nocny, styl powiadomień), a ustawienia, których produkt nie ma, są usuwane - sprawdź swoje skrypty. Usunięto ustawienie \"Czas ważności pamięci podręcznej wartości\".",
                 "uk": "eufy-sdk 0.7: налаштування та їхні варіанти відповідають опису продукту eufy. Несумісно: деякі варіанти мають нові числа (наприклад, нічне бачення, стиль сповіщень), а налаштування, яких немає у продукту, видалено - перевірте скрипти. Налаштування \"Час життя кешу значень\" видалено.",
                 "zh-cn": "eufy-sdk 0.7：设置及其选项遵循 eufy 的产品描述。不兼容变更：部分选项使用新的数值（例如夜视、通知样式），产品不具备的设置会被移除，请检查您的脚本。已移除设置“数值缓存有效期”。"
-            },
-            "0.9.0": {
-                "en": "New state info.unreachable (indicator.maintenance.unreach) per device; the livestream ports are declared in the used-resources registry; signal strength uses the role value.rssi; German documentation moved to doc/de",
-                "de": "Neuer Datenpunkt info.unreachable (indicator.maintenance.unreach) je Gerät; die Livestream-Ports werden in der Ressourcen-Registry gemeldet; Signalstärke mit der Rolle value.rssi; deutsche Dokumentation nach doc/de verschoben",
-                "ru": "Новое состояние info.unreachable (indicator.maintenance.unreach) для каждого устройства; порты прямой трансляции регистрируются в реестре используемых ресурсов; уровень сигнала использует роль value.rssi; немецкая документация перенесена в doc/de",
-                "pt": "Novo estado info.unreachable (indicator.maintenance.unreach) por dispositivo; as portas da transmissão ao vivo são declaradas no registo de recursos usados; a intensidade do sinal usa a função value.rssi; documentação alemã movida para doc/de",
-                "nl": "Nieuwe status info.unreachable (indicator.maintenance.unreach) per apparaat; de livestreampoorten worden in het register van gebruikte bronnen aangemeld; signaalsterkte gebruikt de rol value.rssi; Duitse documentatie verplaatst naar doc/de",
-                "fr": "Nouvel état info.unreachable (indicator.maintenance.unreach) par appareil ; les ports du flux en direct sont déclarés dans le registre des ressources utilisées ; la force du signal utilise le rôle value.rssi ; documentation allemande déplacée vers doc/de",
-                "it": "Nuovo stato info.unreachable (indicator.maintenance.unreach) per dispositivo; le porte del livestream sono dichiarate nel registro delle risorse usate; la potenza del segnale usa il ruolo value.rssi; documentazione tedesca spostata in doc/de",
-                "es": "Nuevo estado info.unreachable (indicator.maintenance.unreach) por dispositivo; los puertos de la transmisión en directo se declaran en el registro de recursos usados; la intensidad de la señal usa el rol value.rssi; documentación alemana movida a doc/de",
-                "pl": "Nowy stan info.unreachable (indicator.maintenance.unreach) dla każdego urządzenia; porty transmisji na żywo są zgłaszane w rejestrze używanych zasobów; siła sygnału używa roli value.rssi; niemiecka dokumentacja przeniesiona do doc/de",
-                "uk": "Новий стан info.unreachable (indicator.maintenance.unreach) для кожного пристрою; порти прямої трансляції реєструються в реєстрі використаних ресурсів; рівень сигналу використовує роль value.rssi; німецьку документацію перенесено до doc/de",
-                "zh-cn": "每个设备新增状态 info.unreachable (indicator.maintenance.unreach)；直播端口在已用资源注册表中声明；信号强度使用角色 value.rssi；德语文档移至 doc/de"
-            },
-            "0.8.0": {
-                "en": "Livestream: new option \"Listen on address\" (bind); player settings use the standard names port/secure/certPublic/certPrivate (taken over automatically); verification codes are no longer logged; stricter object ids; corrected roles.",
-                "de": "Livestream: neue Option \"Auf Adresse lauschen\" (bind); Player-Einstellungen heißen nach Standard port/secure/certPublic/certPrivate (werden automatisch übernommen); Bestätigungscodes landen nicht mehr im Log; strengere Objekt-IDs; korrigierte Rollen.",
-                "ru": "Трансляция: новая опция \"Адрес для прослушивания\" (bind); настройки плеера используют стандартные имена port/secure/certPublic/certPrivate (переносятся автоматически); коды подтверждения больше не пишутся в журнал; более строгие ID объектов; исправлены роли.",
-                "pt": "Transmissão: nova opção \"Escutar no endereço\" (bind); as definições do player usam os nomes padrão port/secure/certPublic/certPrivate (transferidas automaticamente); códigos de verificação deixam de ir para o registo; IDs de objetos mais rígidos; funções corrigidas.",
-                "nl": "Livestream: nieuwe optie \"Luisteren op adres\" (bind); playerinstellingen gebruiken de standaardnamen port/secure/certPublic/certPrivate (automatisch overgenomen); verificatiecodes komen niet meer in het log; strengere object-id's; gecorrigeerde rollen.",
-                "fr": "Flux en direct : nouvelle option « Écouter sur l'adresse » (bind) ; les réglages du lecteur utilisent les noms standard port/secure/certPublic/certPrivate (repris automatiquement) ; les codes de vérification ne sont plus journalisés ; ID d'objets plus stricts ; rôles corrigés.",
-                "it": "Livestream: nuova opzione \"Ascolta sull'indirizzo\" (bind); le impostazioni del player usano i nomi standard port/secure/certPublic/certPrivate (riprese automaticamente); i codici di verifica non finiscono più nel log; ID oggetti più rigorosi; ruoli corretti.",
-                "es": "Transmisión: nueva opción \"Escuchar en la dirección\" (bind); los ajustes del reproductor usan los nombres estándar port/secure/certPublic/certPrivate (se transfieren automáticamente); los códigos de verificación ya no se registran; ID de objetos más estrictos; roles corregidos.",
-                "pl": "Transmisja: nowa opcja \"Nasłuchuj na adresie\" (bind); ustawienia odtwarzacza używają standardowych nazw port/secure/certPublic/certPrivate (przejmowane automatycznie); kody weryfikacyjne nie trafiają już do logu; ściślejsze ID obiektów; poprawione role.",
-                "uk": "Трансляція: нова опція \"Адреса для прослуховування\" (bind); налаштування плеєра використовують стандартні назви port/secure/certPublic/certPrivate (переносяться автоматично); коди підтвердження більше не потрапляють у журнал; суворіші ID об’єктів; виправлені ролі.",
-                "zh-cn": "直播：新增选项“监听地址”(bind)；播放器设置使用标准名称 port/secure/certPublic/certPrivate（自动迁移）；验证码不再写入日志；更严格的对象 ID；更正角色。"
-            },
-            "0.7.1": {
-                "en": "Fix: \"refreshLive\" stores the live snapshot again (the SDK returns it with its size); a snapshot without an image is logged.",
-                "de": "Fix: \"refreshLive\" speichert das Live-Bild wieder (die SDK liefert es mit seiner Größe); ein Schnappschuss ohne Bild wird protokolliert.",
-                "ru": "Исправлено: \"refreshLive\" снова сохраняет живой снимок (SDK возвращает его вместе с размером); снимок без изображения записывается в журнал.",
-                "pt": "Correção: \"refreshLive\" volta a guardar a imagem ao vivo (o SDK devolve-a com o seu tamanho); um instantâneo sem imagem é registado.",
-                "nl": "Fix: \"refreshLive\" slaat de livesnapshot weer op (de SDK levert hem met zijn afmetingen); een snapshot zonder beeld wordt gelogd.",
-                "fr": "Correctif : « refreshLive » enregistre à nouveau l'image en direct (le SDK la renvoie avec sa taille) ; un instantané sans image est journalisé.",
-                "it": "Correzione: \"refreshLive\" salva di nuovo l'istantanea dal vivo (l'SDK la restituisce con le sue dimensioni); un'istantanea senza immagine viene registrata.",
-                "es": "Corrección: \"refreshLive\" vuelve a guardar la imagen en directo (el SDK la devuelve con su tamaño); una instantánea sin imagen se registra.",
-                "pl": "Poprawka: \"refreshLive\" znowu zapisuje zdjęcie na żywo (SDK zwraca je razem z rozmiarem); migawka bez obrazu jest zapisywana w logu.",
-                "uk": "Виправлено: \"refreshLive\" знову зберігає живий знімок (SDK повертає його разом із розміром); знімок без зображення записується в журнал.",
-                "zh-cn": "修复：\"refreshLive\" 再次保存实时快照（SDK 返回时附带尺寸）；没有图像的快照会记录到日志。"
             }
         },
         "titleLang": {
@@ -196,6 +196,8 @@
         "liveRtspPort": 8554,
         "liveWebrtcPort": 8555,
         "liveMaxDurationSec": 120,
+        "liveIdleSec": 20,
+        "clipDurationSec": 10,
         "liveRtspUsername": "",
         "liveRtspPassword": "",
         "liveSnapshot": true,
