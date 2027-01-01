@@ -49,7 +49,7 @@ automatically after an SDK update.
 
 ```
 eufy-next.0
-├── info.connection / loginStatus / loginMessage / captchaImage / pushConnected / mqttConnected
+├── info.connection / loginStatus / loginMessage / captchaImage / pushConnected / mqttConnected / recentEvents
 ├── auth.verifyCode / captchaAnswer / relogin
 └── <SERIAL>
     ├── info.name / model / modelName / available / unreachable / lastSeen / capabilities …
@@ -58,9 +58,14 @@ eufy-next.0
     ├── link.lastSeen / rssi                                      (where the device reports them)
     ├── arming.mode
     ├── events.motion.triggered / lastTriggered / payload
+    ├── events.personDetected.personName / personId              (cameras)
     ├── events.lastEvent
-    ├── snapshot.url / dataUrl / updated / refreshStored / refreshLive   (cameras)
-    ├── livestream.start / stop / url / rtsp / active / error     (cameras)
+    ├── snapshot.url / dataUrl / updated / refreshStored / refreshLive / liveFallback   (cameras)
+    ├── livestream.start / stop / url / rtsp / active / error / autoStart   (cameras)
+    ├── livestream.fixedUrl / fixedRtsp                           (option Fixed livestream addresses)
+    ├── clip.record / recording / updated / url / path / error    (cameras with a livestream)
+    ├── recording.load / loading / updated / url / path / eventTime / error   (cameras on a HomeBase 2 or 3)
+    ├── speaker.play / playing / error / talkUrl                  (cameras and doorbells with a speaker)
     ├── station.reboot / p2pConnected                             (HomeBase, standalone cameras)
     ├── ptz.zoom / presetGoto / presetSave / presetDelete / rotate360 / motionTracking   (pan & tilt cameras)
     └── doorbell.quickResponse / quickResponses                   (doorbells)
@@ -80,6 +85,8 @@ own system settings instead.
 
 For cameras the latest event thumbnail (motion, person, doorbell …) is stored in the ioBroker file system as
 `eufy-next.0/<SERIAL>/snapshot.jpg`; `snapshot.url` holds the path (`/files/eufy-next.0/<SERIAL>/snapshot.jpg`).
+For this, choose a notification style *with thumbnail* in the eufy app, not "text only". A picture eufy publishes late is
+fetched up to a minute after the event.
 `snapshot.refreshLive` captures a fresh frame — this needs `ffmpeg` and wakes battery cameras, so use it sparingly.
 
 When a HomeBase 3 recognised a face, `events.personDetected.personName` holds the name given in the eufy app and `personId`
@@ -252,9 +259,13 @@ The session is stored in the instance data directory, so later restarts log in w
 | Snapshot as data URL   | Additionally put the snapshot into `snapshot.dataUrl` for vis image/HTML widgets |
 | ffmpeg path            | Optional; default is the bundled ffmpeg                                     |
 | go2rtc path            | Optional; default is the release the adapter downloads                      |
+| Recent camera events   | Length of the list in `info.recentEvents` (default 20, 0 = off)              |
 | Ignore devices         | Serial numbers to skip                                                      |
 | Client identity        | Leave empty; a stable random identity is generated per instance             |
 | Verbose SDK logging    | Show SDK info/warnings in the ioBroker log (debug level always contains them) |
+
+The options of the tab *Livestream* are described under [Livestream](#livestream), [Clips](#clips) and
+[Talking from the browser](#talking-from-the-browser).
 
 Developer information: [DEVELOPMENT.md](DEVELOPMENT.md).
 
