@@ -82,6 +82,9 @@ For cameras the latest event thumbnail (motion, person, doorbell …) is stored 
 `eufy-next.0/<SERIAL>/snapshot.jpg`; `snapshot.url` holds the path (`/files/eufy-next.0/<SERIAL>/snapshot.jpg`).
 `snapshot.refreshLive` captures a fresh frame — this needs `ffmpeg` and wakes battery cameras, so use it sparingly.
 
+When a HomeBase 3 recognised a face, `events.personDetected.personName` holds the name given in the eufy app and `personId`
+its number. They are written before `triggered` and `lastTriggered`, and are empty and 0 when nobody was recognised.
+
 With `snapshot.liveFallback` = `true` (per camera, off by default) the adapter takes such a still on its own when the
 thumbnail of an event is missing or unreadable. If the thumbnail arrives later after all, it replaces the still.
 
@@ -172,6 +175,19 @@ Cameras and doorbells with a speaker get `speaker.play`: write the full path of 
 http(s) address, and the adapter plays it (at most 60 s). Any format ffmpeg reads works. For spoken text, let a text-to-speech
 adapter create the file. `speaker.playing` is `true` meanwhile, `speaker.error` says why it failed. This wakes battery cameras.
 
+### Talking from the browser
+
+With the option *Talk through the camera from the browser* (off by default, tab *Livestream*) cameras with a speaker get
+`speaker.talkUrl`: a page that sends the microphone to the camera while it is open. It can be opened in a tab or a view's iframe.
+
+- **Browsers only allow the microphone on HTTPS pages.** Turn on HTTPS for the player in the tab *Livestream* and choose a
+  certificate the browser trusts. In an iframe the microphone must be allowed as well: `<iframe allow="microphone" …>`.
+- The camera needs a moment to open its speaker; what is said before that is lost. `speaker.playing` is `true` once it starts.
+- The conversation ends about 3 s after the page was closed, and at the latest after the maximum duration of the livestream.
+  After that, close the page for a few seconds and open it again. To see and hear the camera, open its livestream as well.
+- **The page has no login**, like the player: everybody in your network who can open it can talk through the camera. Each time it
+  is opened it wakes the camera, so do not use it in a view that is always visible. go2rtc runs all the time with this option.
+
 ### Station, PTZ presets, quick responses
 
 - `station.reboot` restarts a HomeBase or a camera that is its own station (offline for a minute or two).
@@ -248,6 +264,13 @@ Developer information: [DEVELOPMENT.md](DEVELOPMENT.md).
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### 0.17.0 (2027-01-01)
+
+- (Exc3pt10n) New option: talk through the camera from the browser. `speaker.talkUrl` is a page that sends the microphone to the
+  camera; browsers need HTTPS for it (issue #35)
+- (Exc3pt10n) New: `events.personDetected.personName` / `personId` name the person whose face the HomeBase 3 recognised
+  (issue #36)
 
 ### 0.16.1 (2027-01-01)
 

@@ -12,7 +12,7 @@ import { writeFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { clearTimeout as nodeClearTimeout, setTimeout as nodeSetTimeout } from 'node:timers';
 import type { Writable } from 'node:stream';
-import { fixedStream } from './on-demand';
+import { fixedStream, talkStream } from './on-demand';
 
 export interface LiveLogger {
     debug: (msg: string) => void;
@@ -57,6 +57,8 @@ export interface Go2rtcOptions {
     configFile?: string;
     /** go2rtc's source for a second stream per camera that starts the camera's stream when a player opens it. */
     onDemandSource?: (stream: string) => string;
+    /** go2rtc sources that take a browser's microphone for a camera's speaker; absent when that is off. */
+    talkSources?: (stream: string) => string[];
     timers?: TimerApi;
 }
 
@@ -134,6 +136,7 @@ export function go2rtcConfig(o: Go2rtcOptions, streams: readonly string[]): Reco
             streams.flatMap(s => [
                 [s, null],
                 ...(o.onDemandSource ? [[fixedStream(s), o.onDemandSource(s)] as const] : []),
+                ...(o.talkSources ? [[talkStream(s), o.talkSources(s)] as const] : []),
             ]),
         ),
     };
@@ -145,6 +148,12 @@ export function pushUrl(o: Go2rtcOptions, stream: string): string {
         ? `${encodeURIComponent(o.rtspUsername)}:${encodeURIComponent(o.rtspPassword ?? '')}@`
         : '';
     return `rtsp://${auth}${localHost(o)}:${o.rtspPort}/${encodeURIComponent(stream)}`;
+}
+
+/** The page that sends the browser's microphone to a camera. Browsers only allow it over HTTPS (or on localhost). */
+export function talkUrl(o: Go2rtcOptions, stream: string): string {
+    const src = encodeURIComponent(talkStream(stream));
+    return `${o.https ? 'https' : 'http'}://${o.hostname}:${o.apiPort}/webrtc.html?src=${src}&media=microphone`;
 }
 
 /** The URLs a player uses. */

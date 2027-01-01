@@ -299,6 +299,18 @@
                     "label": "Fixed livestream addresses that start the camera when opened (go2rtc then runs all the time)",
                     "help": "livestream.fixedUrl / fixedRtsp: every player that opens them wakes the camera, also battery cameras"
                 },
+                "liveTalk": {
+                    "type": "checkbox",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12,
+                    "disabled": "!data.liveEnabled",
+                    "label": "Talk through the camera from the browser (go2rtc then runs all the time)",
+                    "help": "speaker.talkUrl: the page sends the microphone while it is open. Browsers need HTTPS for this. Everybody who can open the page can talk through the camera."
+                },
                 "bind": {
                     "type": "ip",
                     "listenOnAllPorts": true,

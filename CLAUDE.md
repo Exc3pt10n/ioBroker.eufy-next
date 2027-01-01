@@ -55,8 +55,13 @@ The adapter is TypeScript, compiled to CommonJS (`build/`), and loads the SDK wi
   its RTSP address. Tried and dropped: an HTTP source, because go2rtc gives up after 5 s. go2rtc then runs all the time
   (`keepGo2rtcRunning`), and the relay counts as a viewer of the camera's stream. go2rtc asks again for players that stay
   open, so `liveEnded` refuses a restart until they have left (battery).
+- `src/lib/talk.ts` (+ `talk-source.ts`, run by go2rtc): option `liveTalk`. go2rtc's stream `<id>_talk` has exec sources that only take
+  a microphone and POST it to the adapter, which plays it through `camera.talkback`. An exec source takes one microphone, and
+  go2rtc drops a closed page only seconds later; hence three sources, and the latest page takes over (`talks`). go2rtc starts an
+  ended source again while the page is open, so the POST is answered only after silence (`untilSilent`): otherwise the maximum
+  duration would not hold. Checked with Chromium's fake microphone, not with a real camera.
 - `prewarmed` marks streams started for an event (`livestream.autoStart`): `unwatchedMs` ends them without a viewer.
-- `src/lib/event-history.ts`: `info.recentEvents`; pictures lie under `<id>/events/` and are deleted with their entry.
+- `src/lib/event-history.ts`: `recognisedPerson` (`nick_name` counts only with a `person_id`) and `info.recentEvents`; pictures lie under `<id>/events/` and are deleted with their entry.
 - `src/lib/recording.ts`: `camera.downloadRecording`; the recording's name comes from the paths in the event.
   `src/lib/announce.ts`: `camera.talkback` with AAC-LC; cameras whose speaker needs AAC-ELD are refused. Neither is
   confirmed on real hardware yet.

@@ -1,22 +1,23 @@
 // Unit tests for the event list, recordings of the camera, announcements and the fixed livestream addresses.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { execFile, execFileSync } from "node:child_process";
+import { execFile, execFileSync, spawn } from "node:child_process";
 import { EventEmitter } from "node:events";
 import { createRequire } from "node:module";
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { Writable } from "node:stream";
+import { PassThrough, Writable } from "node:stream";
 import { promisify } from "node:util";
 
 const require = createRequire(import.meta.url);
 const ffmpeg = require("ffmpeg-static");
-const { EventHistory } = require("../build/lib/event-history.js");
+const { EventHistory, recognisedPerson } = require("../build/lib/event-history.js");
 const R = require("../build/lib/recording.js");
 const A = require("../build/lib/announce.js");
 const { OnDemandServer, fixedStream } = require("../build/lib/on-demand.js");
 const L = require("../build/lib/livestream.js");
+const T = require("../build/lib/talk.js");
 
 const entry = (time) => ({ time, device: "CAM", name: "Door", event: "motion", image: "" });
 const dir = (t) => {
@@ -160,4 +161,96 @@ test("go2rtc's source for a fixed address asks the adapter and prints the stream
     const c = L.go2rtcConfig({ apiPort: 1, rtspPort: 2, webrtcPort: 3, hostname: "h", ffmpeg, onDemandSource: (x) => s.source(x) }, ["CAM"]);
     assert.deepEqual(Object.keys(c.streams), ["CAM", fixedStream("CAM")]);
     assert.equal(c.streams.CAM, null);
+});
+
+test("a recognised face has a name and a number, anything else is unknown", () => {
+    const nobody = { name: "", id: 0 };
+    assert.deepEqual(recognisedPerson({ person_id: 4, nick_name: "Anna" }), { name: "Anna", id: 4 });
+    for (const e of [{}, { nick_name: "Doorbell" }, { person_id: 4, nick_name: "" }, { person_id: 0, nick_name: "x" }]) {
+        assert.deepEqual(recognisedPerson(e), nobody);
+    }
+});
+
+/** A camera's speaker that collects what it is given. */
+function speaker(codec = "aac-lc") {
+    const s = new EventEmitter();
+    const chunks = [];
+    Object.assign(s, { codec, channels: 1, stopped: 0, sound: () => Buffer.concat(chunks) });
+    s.writable = () => new Writable({ write: (c, _e, cb) => (chunks.push(c), cb()) });
+    s.stop = async () => void s.stopped++;
+    return s;
+}
+/** Microphone data at its real pace. */
+function speak(to) {
+    const timer = setInterval(() => to.write(Buffer.alloc(3200, 1)), 100);
+    return () => clearInterval(timer);
+}
+
+test("a microphone reaches the speaker while it is being used", async () => {
+    const s = speaker();
+    const mic = new PassThrough();
+    const quiet = speak(mic);
+    const opts = { ffmpeg, microphone: mic, open: async () => s, maxMs: 0, signal: new AbortController().signal };
+    const done = T.talk(opts);
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.ok(s.sound().length > 500, "sound arrives before the end");
+    quiet();
+    mic.end();
+    await done;
+    assert.equal(A.soundMs(s.sound()) > 1000, true);
+    assert.equal(s.stopped, 1);
+});
+
+test("a conversation ends at its maximum and is refused by a speaker with another codec", async () => {
+    for (const [codec, maxMs, error] of [["aac-lc", 500], ["aac-eld", 0, /needs aac-eld/]]) {
+        const s = speaker(codec);
+        const mic = new PassThrough();
+        const quiet = speak(mic);
+        const t0 = Date.now();
+        const done = T.talk({ ffmpeg, microphone: mic, open: async () => s, maxMs, signal: new AbortController().signal });
+        await (error ? assert.rejects(done, error) : done);
+        assert.ok(Date.now() - t0 < 2500);
+        assert.equal(s.stopped, 1);
+        // the page is still open: the answer that lets go2rtc start the next conversation has to wait
+        let silent = false;
+        const wait = T.untilSilent(mic).then(() => (silent = true));
+        await new Promise((r) => setTimeout(r, 300));
+        assert.equal(silent, false);
+        quiet();
+        mic.destroy();
+        await wait;
+    }
+});
+
+test("a microphone without sound wakes no camera", async () => {
+    const mic = new PassThrough();
+    const first = T.firstSound(mic);
+    mic.destroy();
+    assert.equal(await first, false);
+});
+
+test("go2rtc's helper passes the microphone to the adapter", async (t) => {
+    let heard = 0;
+    const server = new OnDemandServer(assert.fail, async (stream, mic) => {
+        assert.equal(stream, "CAM1");
+        for await (const chunk of mic) heard += chunk.length;
+    });
+    await server.listen();
+    t.after(() => server.close());
+    const sources = server.talkSources("CAM1");
+    assert.equal(new Set(sources).size, 3);
+    const source = sources[1];
+    assert.match(source, /^exec:.*#backchannel=1#audio=s16le\/16000#format=pcm$/);
+    const [, node, script, url] = /^exec:"(.+)" "(.+)" (\S+?)#/.exec(source);
+    const proc = spawn(node, [script, url], { stdio: ["pipe", "inherit", "inherit"] });
+    proc.stdin.end(Buffer.alloc(5000));
+    assert.equal(await new Promise((r) => proc.on("exit", r)), 0);
+    assert.equal(heard, 5000);
+});
+
+test("the talk stream exists only when it is wanted", () => {
+    const o = { apiPort: 1984, rtspPort: 8554, webrtcPort: 8555, hostname: "host", ffmpeg, https: { cert: "c", key: "k" } };
+    assert.deepEqual(Object.keys(L.go2rtcConfig(o, ["CAM1"]).streams), ["CAM1"]);
+    assert.deepEqual(L.go2rtcConfig({ ...o, talkSources: (s) => [`exec:${s}`] }, ["CAM1"]).streams.CAM1_talk, ["exec:CAM1"]);
+    assert.equal(L.talkUrl(o, "CAM1"), "https://host:1984/webrtc.html?src=CAM1_talk&media=microphone");
 });
