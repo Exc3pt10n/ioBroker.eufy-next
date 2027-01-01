@@ -219,3 +219,30 @@ test("sanitizeId and humanize", () => {
     assert.equal(m.humanize("batteryTemperature"), "Battery temperature");
     assert.equal(m.humanize("smart_light"), "Smart light");
 });
+
+test("controls that only some device types have: HomeBase volumes, a treat toss", () => {
+    const describe = (capability, ctx) => {
+        const full = { channel: 0, paramIds: params, capabilities: new Set([capability]), serial: "T0000N0000000000", ...ctx };
+        const bound = sdk.buildActions([capability], {
+            ctx: full,
+            sink: { dispatch: async () => undefined },
+            read: () => undefined,
+        });
+        return sdk.describeCapabilities(bound, full).find((c) => c.capability === capability);
+    };
+    const homeBase = { codec: "station", deviceType: 18, model: "T8030" };
+    for (const [capability, read, action] of [
+        ["siren", "alarmVolume", "setAlarmVolume"],
+        ["audio", "promptVolume", "setPromptVolume"],
+    ]) {
+        const cap = describe(capability, homeBase);
+        const plan = m.planAction(cap, cap.actions.find((a) => a.name === action));
+        assert.deepEqual([plan.kind, plan.readAccessor], ["bindRead", read]);
+        checkRole(read, m.readCommon({ ...cap.reads.find((r) => r.accessor === read), writable: true }).common);
+    }
+    const treat = describe("treat", { codec: "camera", deviceType: 72, model: "T7400" });
+    const toss = m.planAction(treat, treat.actions.find((a) => a.name === "toss"));
+    assert.equal(toss.kind, "single");
+    assert.deepEqual(Object.keys(toss.common.states), ["near", "middle", "far"]);
+    checkRole("treat.toss", toss.common);
+});

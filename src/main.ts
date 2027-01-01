@@ -2572,7 +2572,7 @@ function eventRole(eventName: string): string {
     if (eventName === 'doorbellPress') {
         return 'sensor';
     }
-    if (eventName === 'alarm') {
+    if (eventName === 'alarm' || eventName === 'lockAlarm') {
         return 'sensor.alarm';
     }
     return 'indicator';
