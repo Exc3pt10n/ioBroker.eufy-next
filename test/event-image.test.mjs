@@ -62,6 +62,11 @@ test("the recording's path is not taken for a picture", () => {
         E.stationImagePaths({ pic_filepath: "/a/snapshort.jpg", cover_path: "", file_path: "/a/20270101120000.zxvideo" }),
         ["/a/snapshort.jpg"],
     );
+    // the event of a ring: only the recording is named, its picture lies next to it
+    assert.deepEqual(E.stationImagePaths({ pic_filepath: "", file_path: "/a/20270101120000.zxvideo" }), ["/a/snapshort.jpg"]);
+    // a picture of its own comes first
+    assert.deepEqual(E.stationImagePaths({ pic_filepath: "/push/AI.jpg", file_path: "/a/1.zxvideo" }), ["/push/AI.jpg", "/a/snapshort.jpg"]);
+    assert.deepEqual(E.stationImagePaths({ pic_filepath: "", file_path: "" }), []);
     assert.deepEqual(E.stationImagePaths({ file_path: "/a/b.jpg", pic_filepath: 5 }), ["/a/b.jpg"]);
     assert.deepEqual(E.stationImagePaths({}), []);
 });

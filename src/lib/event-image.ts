@@ -74,8 +74,9 @@ export function stationImagePaths(event: Record<string, unknown>): string[] {
     const paths = [event.pic_filepath, event.cover_path, event.file_path].filter(
         (p): p is string => typeof p === 'string' && p !== '',
     );
-    // file_path is the recording on most stations
-    return [...new Set(paths)].filter(p => !/\.(zxvideo|dat|mp4)$/i.test(p));
+    // file_path is the recording on most stations; a HomeBase 3 keeps a picture next to it ("snapshort" is its spelling)
+    const beside = paths.flatMap(p => (/\.zxvideo$/i.test(p) ? [p.replace(/[^/]*$/, 'snapshort.jpg')] : []));
+    return [...new Set([...paths, ...beside])].filter(p => !/\.(zxvideo|dat|mp4)$/i.test(p));
 }
 
 interface StationImage {

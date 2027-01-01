@@ -69,6 +69,13 @@ eufy-next.0
 Values are updated live by the SDK's `propertyChanged` announcements. Writes are acknowledged when the
 device reports the new value back.
 
+### Events
+
+Motion, person and doorbell events reach the adapter as eufy's push notifications, the same way as the app. **Leave the
+notifications of the cameras switched on in the eufy app**, in the camera's settings and in the security mode that is
+active: what eufy does not send, the adapter cannot see. To keep a phone quiet, switch the notifications off in the phone's
+own system settings instead.
+
 ### Snapshots
 
 For cameras the latest event thumbnail (motion, person, doorbell …) is stored in the ioBroker file system as
@@ -156,7 +163,8 @@ after the button. Each new clip replaces the last one of the camera.
 shows what led to the event. The channel exists for cameras on a HomeBase 2 or 3 (and the wall light cam T84A1), the stations
 the SDK can read recordings from. Press it once the event is over; the recording is only complete then. `recording.updated`
 is set last; `recording.url` / `path` name the file, `recording.eventTime` is the time of the event, `recording.error` says why
-it failed. Only events since the adapter started can be loaded.
+it failed. Only events since the adapter started can be loaded, and only when the HomeBase recorded them: it does not record
+every ring.
 
 ### Announcements
 
@@ -240,6 +248,15 @@ Developer information: [DEVELOPMENT.md](DEVELOPMENT.md).
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### 0.16.1 (2027-01-01)
+
+- (Exc3pt10n) A thumbnail the cloud does not have is also looked for next to the event's recording on the HomeBase 3
+  (ring of the T8210, issue #40)
+- (Exc3pt10n) `recording.load` says so when the HomeBase did not record the last event, instead of loading an older
+  recording (issue #32)
+- (Exc3pt10n) A livestream opened again right after its end no longer stops after a few seconds (issue #43)
+- (Exc3pt10n) README: the notifications in the eufy app must stay switched on for the adapter to receive events
 
 ### 0.16.0 (2027-01-01)
 

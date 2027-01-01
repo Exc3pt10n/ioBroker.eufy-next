@@ -13,7 +13,7 @@ import { thingDescription } from "./things.mjs";
 const LOG = process.env.FAKE_SDK_LOG;
 const record = (entry) => LOG && appendFileSync(LOG, `${JSON.stringify(entry)}\n`);
 
-export const LoginStatus = real.LoginStatus;
+export const { LoginStatus, normalizePushImage, isV1Image, decodeImageV1, getIdSuffix } = real;
 
 export class FileSessionStore {
     constructor(path) {
@@ -36,6 +36,8 @@ export class FileFcmStore extends FileSessionStore {}
 const SN = "T8420FAKE0001";
 /** A camera for which the cloud returned no product description: its manifest is incomplete. */
 const SN_UNDESCRIBED = "T8410FAKE0002";
+/** The HomeBase that camera belongs to. */
+const STATION = "T8030FAKE0009";
 const CAPS = ["light", "battery", "lock", "arming", "camera", "ptz", "doorbell"];
 
 /** Annex-B H.264 file → access units (the test encodes it with AUD NAL units as separators). */
@@ -77,8 +79,15 @@ class FakeLive extends EventEmitter {
             v.length && setInterval(() => {
                 // the camera goes silent without closing the stream, once, when the test asks for it
                 if (process.env.FAKE_SDK_STALL && existsSync(process.env.FAKE_SDK_STALL)) {
-                    this.stalled = true;
+                    const how = readFileSync(process.env.FAKE_SDK_STALL, "utf-8");
                     rmSync(process.env.FAKE_SDK_STALL);
+                    if (how === "stop") {
+                        // the SDK ends the stream, as when its battery budget has run out
+                        this.stop();
+                        this.emit("stop");
+                        return;
+                    }
+                    this.stalled = true;
                 }
                 if (this.stalled) return;
                 const u = v[vi++ % v.length];
@@ -244,7 +253,7 @@ export class EufyMega extends EventEmitter {
     async getDevices() {
         return [
             { sn: SN, name: "Fake Garage", model: "T8420", category: "eufy_security", stationSn: SN },
-            { sn: SN_UNDESCRIBED, name: "Fake Indoor", model: "T8410", category: "eufy_security", stationSn: SN_UNDESCRIBED },
+            { sn: SN_UNDESCRIBED, name: "Fake Indoor", model: "T8410", category: "eufy_security", stationSn: STATION },
         ];
     }
     async getDevice(sn) {
@@ -271,6 +280,10 @@ export class EufyMega extends EventEmitter {
     }
     deviceState(sn) {
         return { sn, stationSn: sn, lastSeenMs: 1_700_000_000_000 };
+    }
+    async readStationImage(stationSn, file) {
+        record({ type: "stationImage", stationSn, file });
+        return Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0xff, 0xd9]);
     }
     async reboot(sn) {
         record({ type: "reboot", sn });

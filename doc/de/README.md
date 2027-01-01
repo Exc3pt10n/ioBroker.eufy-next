@@ -38,6 +38,9 @@ anbietet (z. B. `camera.nightVision`, `battery.level`, `arming.mode`, `light.bri
   erreichbar, Rolle `indicator.maintenance.unreach`).
 - **Werte** werden live aktualisiert; schreibbare Werte lösen beim Setzen (ohne `ack`) einen Befehl aus.
 - **Ereignisse** (Bewegung, Person, Klingel, Alarm …) unter `events.<name>.triggered`, `lastTriggered`, `payload`.
+  Sie kommen wie bei der App als Push-Benachrichtigung von eufy. Die Benachrichtigungen der Kameras müssen deshalb in der
+  eufy-App eingeschaltet bleiben, in den Einstellungen der Kamera und im aktiven Sicherheitsmodus. Soll das Handy still
+  bleiben, die Benachrichtigungen in den Systemeinstellungen des Handys ausschalten.
 - **Snapshots** von Kameras: `snapshot.url` (Datei), `snapshot.dataUrl` (für `<img src>`), aktualisiert bei Ereignissen
   mit Vorschaubild. Dafür in der eufy-App eine Benachrichtigungsart *mit Vorschaubild* wählen. Stellt eufy das Bild
   verspätet bereit, holt der Adapter es bis zu eine Minute nach dem Ereignis.
@@ -65,7 +68,7 @@ anbietet (z. B. `camera.nightVision`, `battery.level`, `arming.mode`, `light.bri
   Kamera: bei Akku-Kameras nicht in dauerhaft sichtbaren Ansichten verwenden.
 - **Aufnahme der Kamera:** `recording.load` lädt die Aufnahme des letzten Ereignisses von einer HomeBase 2 oder 3 als MP4. Am besten
   erst drücken, wenn das Ereignis vorbei ist. Datei und Zeit stehen in `recording.path`, `recording.url` und
-  `recording.eventTime`.
+  `recording.eventTime`. Die HomeBase zeichnet nicht jedes Klingeln auf; dann steht das in `recording.error`.
 - **Durchsagen:** `speaker.play` spielt eine Tondatei (voller Pfad auf dem ioBroker-Host oder http-Adresse, höchstens 60 s) über
   den Lautsprecher der Kamera oder Klingel. Für Text die Datei mit einem Sprachausgabe-Adapter erzeugen.
 - **Clips:** `clip.record` speichert die nächsten Sekunden einer Kamera (Standard 10 s) als MP4 mit Ton. Läuft kein

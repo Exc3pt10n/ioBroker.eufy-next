@@ -46,6 +46,7 @@ import {
     nodeTimers,
     Go2rtcServer,
     LiveSession,
+    CAMERA_STOPPED,
     UNWATCHED,
     detectHostname,
     playerUrls,
@@ -134,6 +135,8 @@ const LIVE_QUICK_FAILURE_MS = 10_000;
  * it was left and would hand the stuck one to a start before that.
  */
 const LIVE_REOPEN_MS = 9000;
+/** A stream taken over from an earlier start ends within this time when its battery budget had run out (10 s grace). */
+const LIVE_TAKEOVER_MS = 20_000;
 /** How often one livestream is opened again. */
 const LIVE_REOPEN_MAX = 3;
 /** After that a stream with long pauses is left running, and only one without any picture for this long ends. */
@@ -171,6 +174,8 @@ class EufyNext extends utils.Adapter {
     private go2rtc?: Go2rtcServer;
     private go2rtcOpts?: Go2rtcOptions;
     private readonly liveSessions = new Map<string, LiveSession>();
+    /** When each camera's last livestream ended. */
+    private readonly liveEndedAt = new Map<string, number>();
     /** Livestreams being started (or waiting for their second attempt), by serial. */
     private readonly liveStarts = new Map<string, PendingStart>();
     private go2rtcIdleTimer?: ioBroker.Timeout;
@@ -192,7 +197,7 @@ class EufyNext extends utils.Adapter {
     private readonly liveEnded = new Set<string>();
     private history?: EventHistory;
     /** The recording that belongs to the last event of a camera. */
-    private readonly lastRecording = new Map<string, { ref: RecordingRef; time: number }>();
+    private readonly lastRecording = new Map<string, { ref?: RecordingRef; time: number; event: string }>();
     private readonly recordingLoads = new Set<string>();
     /** Cameras an announcement is being played on. */
     private readonly speaking = new Set<string>();
@@ -657,8 +662,9 @@ class EufyNext extends utils.Adapter {
         await this.ensureEventObjects(base, e.eventName);
         const now = Date.now();
         const ref = recordingOf(e as unknown as Record<string, unknown>);
-        if (ref) {
-            this.lastRecording.set(h.sn, { ref, time: now });
+        // an event whose path is empty was not recorded: an older recording must not pass for its own
+        if (ref || (SNAPSHOT_EVENTS.has(e.eventName) && typeof (e as { file_path?: unknown }).file_path === 'string')) {
+            this.lastRecording.set(h.sn, { ref, time: now, event: e.eventName });
         }
         const thumbnailUrl = (e as { thumbnailUrl?: unknown }).thumbnailUrl;
         const url = typeof thumbnailUrl === 'string' && thumbnailUrl ? thumbnailUrl : undefined;
@@ -1766,11 +1772,15 @@ class EufyNext extends utils.Adapter {
         if (!last) {
             throw new Error('no event since the adapter started has named a recording');
         }
+        const { ref } = last;
+        if (!ref) {
+            throw new Error(`the last event (${last.event}) names no recording: the HomeBase did not record it`);
+        }
         const camera = this.capObject(h, 'camera');
         const fn = camera?.downloadRecording as (o: RecordingRef & { signal: AbortSignal }) => Promise<RecordingData>;
-        const data = await fn.call(camera, { ...last.ref, signal: this.clipAbort.signal });
+        const data = await fn.call(camera, { ...ref, signal: this.clipAbort.signal });
         this.log.debug(
-            `${h.sn}: recording ${last.ref.recording}: ${data.codec ?? 'unknown codec'}, ${data.frames} pictures ` +
+            `${h.sn}: recording ${ref.recording}: ${data.codec ?? 'unknown codec'}, ${data.frames} pictures ` +
                 `(${data.missingFrames} missing), ${Math.round(data.durationMs / 1000)} s, ${data.fps} fps`,
         );
         const dir = path.join(this.dataDir(), 'recordings');
@@ -2111,6 +2121,8 @@ class EufyNext extends utils.Adapter {
         let snapshotTimer: ioBroker.Timeout | undefined;
         let playable = false;
         const startedAt = Date.now();
+        // the SDK keeps a stream for 8 s after it was left: this start may have taken over one that is about to end
+        const tookOver = !followUp && startedAt - (this.liveEndedAt.get(h.sn) ?? 0) < LIVE_REOPEN_MS;
         const session = new LiveSession(consumer, {
             stream,
             ffmpeg: opts.ffmpeg,
@@ -2160,6 +2172,7 @@ class EufyNext extends utils.Adapter {
                 if (this.liveSessions.get(h.sn) === session) {
                     this.liveSessions.delete(h.sn);
                 }
+                this.liveEndedAt.set(h.sn, Date.now());
                 this.bg(this.setLiveStates(h, undefined));
                 if (playable && stalled && !this.unloading) {
                     if (reopened < LIVE_REOPEN_MAX && (!until || until - Date.now() > 2 * LIVE_REOPEN_MS)) {
@@ -2176,6 +2189,15 @@ class EufyNext extends utils.Adapter {
                         this.log.warn(`${h.manifest.name}: livestream ended (${reason})`);
                         this.bg(this.setLiveError(h, reason));
                     }
+                } else if (
+                    playable &&
+                    reason === CAMERA_STOPPED &&
+                    tookOver &&
+                    Date.now() - startedAt < LIVE_TAKEOVER_MS &&
+                    !this.unloading
+                ) {
+                    this.log.info(`${h.manifest.name}: the livestream taken over has ended — starting a new one`);
+                    this.bg(this.startLive(h, { retries: 0, delayMs: LIVE_RETRY_MS[0], reopened, until }));
                 } else if (playable || reason === 'stopped' || reason === 'adapter stopping') {
                     this.log.info(`${h.manifest.name}: livestream ended (${reason})`);
                 } else if (retryable && tryAgain && !this.unloading) {
